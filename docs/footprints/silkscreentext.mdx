@@ -1,65 +1,85 @@
 ---
 title: <silkscreentext />
 description: >-
-  The `<silkscreentext />` element is used to add text to the silkscreen layer
-  within a PCB footprint.
+  The `<silkscreentext />` element adds text to the silkscreen layer within a
+  PCB footprint.
 ---
 
 ## Overview
 
-The `<silkscreentext />` element is used to add text to the silkscreen layer within a PCB footprint.
+The `<silkscreentext />` element adds text to the PCB silkscreen. Use it for
+labels, board names, revision numbers, or other markings that should be printed
+on the finished board.
+
+Position text with `pcbX` and `pcbY`. The `anchorAlignment` property controls
+how the text is aligned relative to that position.
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
+## Example
+
 <CircuitPreview
-  hideSchematicTab
   defaultView="pcb"
+  hide3DTab
+  hideSchematicTab
   code={`
-  export default () => (
-    <board width="10mm" height="10mm">
-      <silkscreentext text="Hello, World!" fontSize="1mm" />
-    </board>
-  )`}
+export default () => (
+  <board width="30mm" height="20mm">
+    <silkscreentext
+      text="TS CIRCUIT"
+      pcbX={0}
+      pcbY={0}
+      anchorAlignment="center"
+      fontSize="2mm"
+    />
+  </board>
+)
+`}
 />
-
-
 
 ## Properties
 
-| Property        | Type   | Description                                                                                                   |
-|-----------------|--------|---------------------------------------------------------------------------------------------------------------|
-| `text`            | string | The text string to display.                                                                                   |
-| `anchorAlignment` | enum   | Alignment of the text. One of "center", "top_left", "top_right", "bottom_left", "bottom_right". Defaults to "center". |
-| `font`            | enum   | Optional. The font type, e.g. `"tscircuit2024"`.                                                                |
-| `fontSize`        | length | Optional. The size of the font. If not specified, inherits from the board's `pcbStyle.silkscreenFontSize` if set. |
-| `pcbRotation`     | angle  | Optional. Rotation of the text on the PCB. Defaults to `0`.                                                     |
-| `isKnockout`      | boolean| Optional. If true, the text will "knock out" the silkscreen background around it.                              |
-| `knockoutPadding` | length | Optional. Padding around the text when `isKnockout` is true. Can be a single value or individual sides (e.g., `knockoutPaddingLeft`). |
+| Property | Type | Description |
+|----------|------|-------------|
+| `text` | `string` | Text content to display. |
+| `pcbX` | `distance` | X position of the text on the PCB. |
+| `pcbY` | `distance` | Y position of the text on the PCB. |
+| `anchorAlignment` | `enum` | Alignment of the text relative to its position: `"center"`, `"top_left"`, `"top_right"`, `"bottom_left"`, or `"bottom_right"`. Defaults to `"center"`. |
+| `font` | `string` | Font used to render the text, such as `"tscircuit2024"`. |
+| `fontSize` | `distance` | Text size. If omitted, inherits from the board's `pcbStyle.silkscreenFontSize` when set. |
+| `pcbRotation` | `angle` | Rotation of the text on the PCB. Defaults to `0`. |
+| `layer` | `"top" \| "bottom"` | Silkscreen layer where the text is placed. Defaults to `"top"`. |
+| `isKnockout` | `boolean` | If true, removes the silkscreen background around the text. |
+| `knockoutPadding` | `distance` | Padding around the text when `isKnockout` is true. Can be a single value or individual sides, such as `knockoutPaddingLeft`. |
 
 ## Knockout Text
 
-Knockout text allows you to create readable text by removing the background silkscreen material. This is particularly useful when text is placed over other silkscreen elements or copper pours.
+Knockout text removes the silkscreen background around the letters. This can
+help keep text readable when it overlaps other silkscreen elements.
 
 <CircuitPreview
-  hideSchematicTab
   defaultView="pcb"
+  hide3DTab
+  hideSchematicTab
   code={`
-  export default () => (
-    <board width="20mm" height="20mm">
-      <silkscreentext 
-        text="KNOCKOUT" 
-        pcbX={0} 
-        pcbY={0} 
-        fontSize="1.5mm" 
-        isKnockout 
-      />
-    </board>
-  )`}
+export default () => (
+  <board width="20mm" height="20mm">
+    <silkscreentext
+      text="KNOCKOUT"
+      pcbX={0}
+      pcbY={0}
+      fontSize="1.5mm"
+      isKnockout
+    />
+  </board>
+)
+`}
 />
-
 
 ## Global Font Size
 
-You can set a global font size for all silkscreen text elements using the `pcbStyle` prop on the `<board />` element. See the [board documentation](../elements/board.mdx#global-silkscreen-text-size-adjustment) for details.
-
-When a global `silkscreenFontSize` is set on the board, all `<silkscreentext />` elements without an explicit `fontSize` prop will use that global size. You can still override it by providing a `fontSize` prop on individual elements.
+Set a default font size for silkscreen text with
+`pcbStyle.silkscreenFontSize` on the `<board />`. Text with an explicit
+`fontSize` keeps its own size. See the
+[board documentation](../elements/board.mdx#global-silkscreen-text-size-adjustment)
+for an example.
