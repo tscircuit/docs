@@ -44,5 +44,17 @@ Maintainers receive an additional fixed monthly sponsorship on top of the weekly
 calculation so their support stays stable. Those maintainer bonuses are defined
 alongside the algorithm in the tracker codebase.
 
+## Payout setup
+
 To be eligible for Github Sponsorship, you must be in a supported country and
 have Github Sponsors enabled on your Github profile.
+
+If the tscircuit team asks you to migrate contributor payouts to Open Collective,
+follow the handbook's
+[Receiving Contributor Sponsorships on Open Collective](https://github.com/tscircuit/handbook/blob/main/guides/receiving-contributor-sponsorships.md)
+guide. Confirm your eligibility and payout method with the team and fiscal host.
+
+Complete a sponsorship expense when invited. Enter bank details, your legal name,
+address, and any requested identity or tax information only in Open Collective's
+private forms. Payment follows the fiscal host's review and processing; creating
+a profile or submitting an expense does not itself trigger payment.
