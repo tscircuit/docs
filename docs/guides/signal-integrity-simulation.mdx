@@ -5,10 +5,6 @@ description: Check that a signal still looks clean after it travels across your 
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
-:::note Coming soon
-This feature is in the next release of the tscircuit CLI.
-:::
-
 You've routed your board and every trace is connected. But a connected trace isn't always a clean one. As a fast signal travels down copper, it can ring, overshoot, or arrive late, and none of that shows up in a schematic.
 
 Signal integrity simulation shows what your signal actually looks like when it reaches the other chip, using your real routed traces. In this guide we'll build a small board with two chips, send a signal from one to the other, and look at what arrives.

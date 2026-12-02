@@ -9,10 +9,6 @@ description: Run circuit simulations from the command line
 - check how a fast signal travels across your routed board ([signal integrity simulation](../guides/signal-integrity-simulation.mdx))
 - show where return current flows on your board (`tsci simulate return-current`)
 
-:::note Coming soon
-Signal integrity simulation is in the next release of the tscircuit CLI.
-:::
-
 ## Usage
 
 ```bash
