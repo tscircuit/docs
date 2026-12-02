@@ -3,36 +3,27 @@ title: tsci simulate
 description: Run circuit simulations from the command line
 ---
 
-`tsci simulate` runs circuit simulations on your tscircuit designs. Currently it supports analog SPICE simulations.
+`tsci simulate` runs circuit simulations on your tscircuit designs: analog SPICE simulations, and [signal integrity simulations](../guides/signal-integrity-simulation.mdx).
 
 ## Usage
 
 ```bash
-tsci simulate <subcommand> <file> [options]
+tsci simulate <file> [options]
 ```
 
-## Subcommands
-
-### `tsci simulate analog`
-
-Run an analog SPICE simulation on a circuit file.
-
-```bash
-tsci simulate analog <file> [options]
-```
-
-#### Arguments
+### Arguments
 - `file` *(required)* – path to a tscircuit `.tsx` or `.circuit.json` file
 
-#### Options
+### Options
 - `--disable-parts-engine` – disable the parts engine during circuit evaluation
+- `--output <directory>` – where to save signal integrity results (must not exist yet)
 
-The command generates a SPICE netlist from your circuit, runs the simulation, and prints the results in a table format.
+The command generates a SPICE netlist from your circuit, runs the simulation, and prints the results in a table format. If your circuit has a `<simulation.pcbtransientchannelsimulation />`, it runs a signal integrity simulation instead and saves the results to a folder. See the [signal integrity guide](../guides/signal-integrity-simulation.mdx).
 
 ## Example
 
 ```bash
-$ tsci simulate analog my-circuit.circuit.tsx
+$ tsci simulate my-circuit.circuit.tsx
 ngspice 1 -> ngspice 1 -> 
 Note: No compatibility mode selected!
 
