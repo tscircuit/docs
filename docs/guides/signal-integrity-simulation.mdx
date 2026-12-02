@@ -13,8 +13,6 @@ You've routed your board and every trace is connected. But a connected trace isn
 
 Signal integrity simulation shows what your signal actually looks like when it reaches the other chip, using your real routed traces. In this guide we'll build a small board with two chips, send a signal from one to the other, and look at what arrives.
 
-{/* 🎥 Screen recording: the finished board, then running `tsci simulate` and the results appearing. */}
-
 ## Before you start
 
 You need three things:
@@ -165,8 +163,6 @@ Simulation results written to /path/to/my-board/.tscircuit/simulation-board-1764
 
 The results go in a hidden `.tscircuit` folder inside your project.
 
-{/* 🎥 Screen recording: running the command in a terminal and the progress output. */}
-
 To save the results somewhere else, pass a new folder name:
 
 ```bash
@@ -181,8 +177,6 @@ Open the results folder, then `channelSimulations/`. There's one folder per simu
 - `probes`: one entry per receiving pin, with the voltage at each time point in `voltageLevels`
 
 Plot `voltageLevels` against `timestampsSeconds` to see the signal as it arrived.
-
-{/* 🎥 Screen recording or image: the waveform from capture.json plotted. */}
 
 If the received signal looks clean, your trace is fine. If it rings, overshoots, or rises too slowly, try a shorter route, a different trace width, or a slower bit rate, then run the simulation again.
 
