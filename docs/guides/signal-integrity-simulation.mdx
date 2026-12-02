@@ -1,28 +1,124 @@
 ---
-title: Signal-Integrity PCB Channel Simulation
-description: Run routed PCB transient channel simulations with IBIS models and native ngspice via tsci simulate.
+title: Signal Integrity Simulation
+description: Check that a signal still looks clean after it travels across your routed PCB.
 ---
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
-:::note Preview
-Needs a `@tscircuit/cli` release that includes [tscircuit/cli#5947](https://github.com/tscircuit/cli/pull/5947).
+:::note Coming soon
+This feature is in the next release of the tscircuit CLI.
 :::
 
-`tsci simulate <file>` (see [`tsci simulate`](../command-line/tsci-simulate.md)) runs `RoutedPipelineSolver` from [`@tscircuit/signal-integrity-pipeline`](https://github.com/tscircuit/signal-integrity-pipeline) when Circuit JSON has `simulation_pcb_transient_channel_simulation` records ([architecture](https://github.com/tscircuit/signal-integrity-pipeline/blob/main/docs/ARCHITECTURE.md)). PCB channels cannot sit alongside any `simulation_experiment` record. Otherwise `tsci simulate` uses `@tscircuit/eecircuit-engine`, even without an explicit `simulation_experiment` (`spiceEngine="pcb_spice"` requires migration; other non-`ngspice` engines fail). `ngspice` on `PATH` is needed only for PCB channels.
+You've routed your board and every trace is connected. But a connected trace isn't always a clean one. As a fast signal travels down copper, it can ring, overshoot, or arrive late, and none of that shows up in a schematic.
 
-## Setup
+Signal integrity simulation shows what your signal actually looks like when it reaches the other chip, using your real routed traces. In this guide we'll build a small board with two chips, send a signal from one to the other, and look at what arrives.
 
-- **`ngspice` on `PATH`** (PCB channels only; never auto-installed).
-- **Project `react` and `tscircuit`** (required for module inputs).
-- **Local IBIS file**: extract `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` from TI [`scem216c.zip`](https://www.ti.com/lit/zip/scem216c) to `models/sn74lvc1g04.ibs` (never fetched).
+{/* 🎥 Screen recording: the finished board, then running `tsci simulate` and the results appearing. */}
 
-Save the circuit below as `board.circuit.tsx` (importing `simulation` from `"tscircuit"`). The preview renders the routed PCB; run `tsci simulate` locally with `ngspice` and the `.ibs` file to simulate.
+## Before you start
+
+You need three things:
+
+1. **A tscircuit project.** Make a new folder and run `tsci init` inside it. This sets up `package.json` and installs tscircuit.
+2. **ngspice**, the simulator that does the math. Install it with your package manager, for example `brew install ngspice` on macOS or `sudo apt install ngspice` on Ubuntu. Check that it works by running `ngspice --version`.
+3. **A model file for your chip.** Chip makers publish an IBIS file (`.ibs`) that describes how each pin drives and receives signals. For this guide, download [Texas Instruments' SN74LVC1G04 models](https://www.ti.com/lit/zip/scem216c), unzip them, and copy `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` into a `models` folder next to your `package.json`.
+
+Your project should look like this:
+
+```
+my-board/
+├── package.json
+├── board.circuit.tsx
+└── models/
+    └── sn74lvc1g04.ibs
+```
+
+## Step 1: Draw the board
+
+Our board has two small inverter chips. `TX` sends a signal and `RX` receives it, through one trace between them.
 
 <CircuitPreview
   defaultView="pcb"
   verticalStack
   code={`
+const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
+
+export default () => (
+  <board width="40mm" height="20mm" layers={2} fabricatorPreset="jlcpcb_standard">
+    <chip name="TX" manufacturerPartNumber="SN74LVC1G04DBV" footprint="sot23_5" pcbX={-15} pinLabels={pins} />
+    <chip name="RX" manufacturerPartNumber="SN74LVC1G04DBV" footprint="sot23_5" pcbX={15} pinLabels={pins} />
+    <trace from=".TX > .VCC" to="net.VCC" />
+    <trace from=".TX > .GND" to="net.GND" />
+    <trace from=".RX > .VCC" to="net.VCC" />
+    <trace from=".RX > .GND" to="net.GND" />
+    <trace from=".TX > .Y" to=".RX > .A" />
+    <copperpour connectsTo="net.GND" layer="bottom" unbroken />
+  </board>
+)
+`}
+/>
+
+Two things here matter for the simulation:
+
+- **`fabricatorPreset`** tells tscircuit what your board is made of (copper thickness and the material between layers).
+- **The ground `<copperpour>`** on the bottom layer gives the signal a path back underneath the trace. Without a ground pour under the trace, the simulation can't run.
+
+## Step 2: Tell tscircuit how the chips behave
+
+Next, connect each chip to its IBIS model. Point both paths at your `.ibs` file. tscircuit reads it from your project and never downloads it. The model file uses its own pin names, so you map them to your chip's pins:
+
+```tsx
+const refs = { pullup: "VCC", pulldown: "GND", powerClamp: "VCC", groundClamp: "GND" }
+
+const inverterIbis = {
+  ibisModelAsset: {
+    project_relative_path: "models/sn74lvc1g04.ibs",
+    url: "./models/sn74lvc1g04.ibs",
+    mimetype: "text/plain",
+  },
+  ibisComponentName: "LVC1G04_DBV",
+  // IBIS pin number → your pin label
+  ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
+  // which model in the file each signal pin uses
+  ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
+  // the power and ground each signal pin is referenced to
+  ibisPinNameToReferencePortLabels: { "2": refs, "4": refs },
+}
+```
+
+You'll find these names inside the `.ibs` file. Search it for `[Component]`, `[Pin]` and `[Model]`.
+
+Then import `simulation` from tscircuit and attach the model to both chips inside your board:
+
+```tsx
+import { simulation } from "tscircuit"
+
+// inside <board>:
+<simulation.ibismodel componentRef=".TX" {...inverterIbis} />
+<simulation.ibismodel componentRef=".RX" {...inverterIbis} />
+```
+
+## Step 3: Choose the signal to test
+
+Now say what you want to test: the signal from `TX` pin `Y` to `RX` pin `A`, at 20 Mbps.
+
+```tsx
+<simulation.pcbtransientchannelsimulation name="DATA_TEST" bitRate="20Mbps" aggressorPattern="0">
+  <simulation.pcbdriverreceiverchannel
+    name="DATA"
+    driverRef=".TX > .Y"
+    receiverRef=".RX > .A"
+    pattern="clock"
+  />
+</simulation.pcbtransientchannelsimulation>
+```
+
+- **`pattern="clock"`** sends a simple on/off signal, which is quick to run. Use `pattern="prbs7"` for a longer, random-looking pattern that's closer to real data.
+- **`aggressorPattern="0"`** handles every other output pin on the board, even `RX`'s own unused `Y` pin. Those pins could switch and add noise, so this holds them low while you test.
+
+Here's the whole file:
+
+```tsx title="board.circuit.tsx"
 import { simulation } from "tscircuit"
 
 const refs = { pullup: "VCC", pulldown: "GND", powerClamp: "VCC", groundClamp: "GND" }
@@ -52,45 +148,64 @@ export default () => (
     </simulation.pcbtransientchannelsimulation>
   </board>
 )
-`}
-/>
+```
 
-`RX` shares `inverterIbis`, so `RX.Y` is an in-scope output; set `aggressorPattern="0"`. `aggressorDisabled` takes precedence and needs high-Z (`LVC1G04_OUT_33` is push-pull). `pattern="clock"` runs 2 bits vs. 127-bit `prbs7`. Name multiple simulations; differential channels pass `{ p, n }`.
-
-## Running
+## Step 4: Run it
 
 ```bash
 tsci simulate board.circuit.tsx
 ```
 
-Flags: `--output <dir>` (fresh dir, PCB channels only; relative paths resolve from current working directory), `--disable-parts-engine` (module inputs). Default output: `<projectDir>/.tscircuit/simulation-<stem>-<timestamp>` (keeps uppercase; disallowed runs become `-`, e.g. `inputs/My Board.circuit.tsx` → `.tscircuit/simulation-inputs-My-Board-<timestamp>`; wrappers use their filename).
+Run this from your project folder. tscircuit routes the board, measures each trace, and runs the simulation. You'll see something like:
 
-Non-`.json`/`.json.gz` paths (case-sensitive) load as modules needing project `react` and `tscircuit`, exporting a default or uppercase-named component, or named `circuitJson` array. `.json`/`.json.gz` holds an array or wrapper (`{ "circuit": "./board.json.gz" }`): `circuit` resolves from the wrapper's directory and its target must be an array. Plain UTF-8 `.ibs` files resolve under `baseDir` (nearest `package.json` root or wrapper's directory). `ENOENT` names the missing file—wrapper target or `.ibs` under wrapper's directory/`baseDir`.
+```
+Simulate DATA_TEST (1 probes)
+Simulation results written to /path/to/my-board/.tscircuit/simulation-board-1764652800000
+```
 
-## Output
+{/* 🎥 Screen recording: running the command in a terminal and the progress output. */}
 
-Existing output dirs fail untouched; failed runs delete new dirs. Each simulation writes `channelSimulations/<id>/capture.json`:
+To save the results somewhere else, pass a new folder name:
 
-- Top-level: `kind` (`"completed"`), `qualification` (`"candidate-unqualified"`, unverified convergence), `timestampsSeconds`, `probes`, `waveformSha256`.
-- Probes: `name`, `sourcePortId`, `voltageLevels` only.
+```bash
+tsci simulate board.circuit.tsx --output results
+```
 
-Other files: `stages.json`, `transient-channel-simulation-plan.json`; under `channelSimulations/<id>/`: `simulation.cir`, `evidence.json`, `copper-geometry-extraction.json`, `scope.json`, `transmission-line-rlgc.json`, `electrical-node-map.json`, `vendor-sources.json`, `native-ibis-assembly.json`, `inputs/ibis/<model-id>.ibs`, `solver/ngspice.stderr.log` (completed runs; serial `ngspice`, `OMP_NUM_THREADS=1`, `SPICE_ASCIIRAWFILE=1`). Output copies `.ibs` files—check vendor terms before sharing.
+## Step 5: Look at the results
 
-## Migration and errors
+Open the results folder. Each simulation block (`DATA_TEST` here) gets its own folder under `channelSimulations/`, and inside it is `capture.json`. That file is what `RX` saw:
 
-Legacy `pcb_spice`: switch to `<simulation.pcbtransientchannelsimulation>` containing at least one named `<simulation.pcbdriverreceiverchannel>`, regenerate saved Circuit JSON, drop `PipelineModeling` (`modeling`) and `--solver-timeout-ms`, and separate analog experiments.
+- `timestampsSeconds`: the time points
+- `probes`: one entry per receiving pin, with the voltage at each time point in `voltageLevels`
 
-| Error | Fix |
-| --- | --- |
-| `Use a fresh output directory` | Remove or use another path. |
-| `Expected Circuit JSON records or a pipeline JSON entry with a circuit path` | Input/wrapper target must be an array (nested wrappers fail). |
-| `ENOENT` / `Expected a safe project-relative file path` / `File must remain inside <root>` | Missing file (wrapper target or `.ibs` under `baseDir`/wrapper dir), bad path, or escaped symlink. |
-| `Aggressors <pins> need a declared state` | Set `aggressorPattern` (or `aggressorDisabled` if high-Z). |
-| `IBIS model "<name>" has no disabled state` | Push-pull lacks high-Z; remove `aggressorDisabled` and set `aggressorPattern="0"`. |
-| `Board <id> has no pcb_stackup` | Add `fabricatorPreset` or `pcb_stackup`. |
-| `...needs explicit stackup dielectric constants.` | Set `relative_permittivity` on all dielectric layers. |
-| `pcb_stackup must specify plated_hole_copper_thickness for routed vias` | Set `plated_hole_copper_thickness` on `pcb_stackup`. |
-| `Signal "<name>": branched routes are not supported yet.` | Record audit: non-rail `source_trace` needs 2 source ports and 1 `pcb_trace`; inspect trace records. |
-| `Signal "<name>" from <driver>: branched routes are not supported yet.` | Physical copper fanout; reroute the branch. |
-| `<name>: require distinct named signals` | Need ≥1 channel record with unique names and record IDs. |
-| `ngspice: ...` | Put `ngspice` on `PATH`; check command stderr (no output dir). |
+Plot `voltageLevels` against `timestampsSeconds` to see the signal as it arrived.
+
+{/* 🎥 Screen recording or image: the waveform from capture.json plotted. */}
+
+If the received signal looks clean, your trace is fine. If it rings, overshoots, or rises too slowly, try a shorter route, a different trace width, or a slower bit rate, then run the simulation again.
+
+:::tip
+The results folder includes a copy of your IBIS model files. Check the chip maker's terms before sharing it.
+:::
+
+## When something goes wrong
+
+**An error starting with `ngspice:`.** ngspice isn't installed or isn't on your path. Make sure `ngspice --version` works in the same terminal.
+
+**The model file can't be found.** Run `tsci simulate` from your project folder, and check that `project_relative_path` matches where the `.ibs` file is. Unzip the download first, because the `.zip` itself won't work.
+
+**The board has no stackup (`no pcb_stackup`).** Add a `fabricatorPreset` to your `<board>` so tscircuit knows what the board is made of.
+
+**`Aggressors ... need a declared state`.** Some other output pin could switch and add noise, maybe an unused pin on one of your own chips. Add `aggressorPattern="0"` to hold those pins low.
+
+**`no actual reference pour`.** There's no ground pour under the trace. Add a ground `<copperpour>` on another layer.
+
+**Branched routes are not supported yet.** The signal splits to more than one place. For now, test signals that go from one pin to one other pin.
+
+**`Use a fresh output directory`.** tscircuit never overwrites results. Pick a new `--output` folder or delete the old one.
+
+## Coming from `spiceEngine="pcb_spice"`?
+
+The old `spiceEngine="pcb_spice"` setting has been replaced. Remove it, describe your signals with `<simulation.pcbtransientchannelsimulation>` as shown in Step 3, and run `tsci simulate` again. If you saved Circuit JSON from the old setup, regenerate it from your `.tsx` file.
+
+Keep signal integrity and regular [SPICE simulations](./spice-simulation/introduction.mdx) in separate files, since `tsci simulate` runs one kind at a time.

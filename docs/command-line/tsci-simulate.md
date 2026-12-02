@@ -3,14 +3,14 @@ title: tsci simulate
 description: Run circuit simulations from the command line
 ---
 
-`tsci simulate` runs circuit simulations on your tscircuit designs:
+`tsci simulate` runs simulations on your circuit from the terminal. It can:
 
-- **Analog SPICE simulations** via `@tscircuit/eecircuit-engine`
-- **PCB transient channel (signal-integrity) simulations** via `@tscircuit/signal-integrity-pipeline` and local `ngspice` (see [Signal-integrity PCB channel simulation](../guides/signal-integrity-simulation.mdx))
-- **PCB return-current EM simulations** via `tsci simulate return-current` and Palace
+- run a [SPICE simulation](../guides/spice-simulation/introduction.mdx) and print the voltages over time
+- check how a fast signal travels across your routed board ([signal integrity simulation](../guides/signal-integrity-simulation.mdx))
+- show where return current flows on your board (`tsci simulate return-current`)
 
-:::note Preview
-PCB transient channel simulation requires a `@tscircuit/cli` release that includes [tscircuit/cli#5947](https://github.com/tscircuit/cli/pull/5947).
+:::note Coming soon
+Signal integrity simulation is in the next release of the tscircuit CLI.
 :::
 
 ## Usage
@@ -22,21 +22,21 @@ tsci simulate return-current <file> --frequency-hz <hz> [options]
 
 ## `tsci simulate <file>`
 
-Runs either a PCB transient channel simulation or an analog SPICE simulation based on the Circuit JSON records in `<file>`:
+Pass the circuit file you want to simulate, such as `board.circuit.tsx` or a saved `.json` circuit.
 
-- When Circuit JSON contains `simulation_pcb_transient_channel_simulation` records (declared with `<simulation.pcbtransientchannelsimulation />`), `tsci simulate` runs `RoutedPipelineSolver` from `@tscircuit/signal-integrity-pipeline` using local `ngspice` on `PATH` and writes artifacts to an output directory. PCB channel simulations cannot sit alongside `simulation_experiment` records in the same entry.
-- Otherwise, `tsci simulate` generates a SPICE netlist and runs it with `@tscircuit/eecircuit-engine` (even without an explicit `simulation_experiment`), printing the simulation results table to stdout. Analog experiments support `ngspice` only; legacy `spiceEngine="pcb_spice"` fails with a migration error.
+`tsci simulate` looks at what your circuit asks for:
 
-### Arguments
+- If it has a `<simulation.pcbtransientchannelsimulation />`, it runs a [signal integrity simulation](../guides/signal-integrity-simulation.mdx) and saves the results to a folder. You need [ngspice](https://ngspice.sourceforge.io/) installed for this.
+- Otherwise it runs a SPICE simulation and prints the results table.
 
-- `<file>` *(required)* – path to a tscircuit module (such as `.circuit.tsx`), raw Circuit JSON (`.json`), gzipped Circuit JSON (`.json.gz`), or a JSON wrapper (`{ "circuit": "./board.json.gz" }`)
+It runs one kind at a time, so keep signal integrity and SPICE simulations in separate files.
 
 ### Options
 
-- `--disable-parts-engine` – disable the parts engine during circuit evaluation (module inputs)
-- `--output <directory>` – fresh output directory for PCB transient channel simulation artifacts (PCB channel simulations only; fails on analog SPICE runs or if the directory already exists)
+- `--output <folder>` – where to save signal integrity results. Only for signal integrity simulations, and the folder must not exist yet.
+- `--disable-parts-engine` – skip online part lookups when loading a `.tsx` file.
 
-### Analog SPICE Example
+### SPICE Example
 
 ```bash
 $ tsci simulate my-circuit.circuit.tsx
@@ -64,9 +64,15 @@ Index  time         v(n1)          v(n2)          v(vp_in1)      i(vsimulation_v
 5      3.200000e-5  2.010598e-2    2.010598e-2    4.021195e-2    -5.737260e-14                  
 ```
 
-### PCB Channel Simulation
+### Signal Integrity Example
 
-For setup, `<simulation.pcbtransientchannelsimulation />` and `<simulation.pcbdriverreceiverchannel />` authoring, wrapper and output path rules, `capture.json` output, migration from `spiceEngine="pcb_spice"`, and troubleshooting, see [Signal-integrity PCB channel simulation](../guides/signal-integrity-simulation.mdx).
+```bash
+$ tsci simulate board.circuit.tsx
+Simulate DATA_TEST (1 probes)
+Simulation results written to /path/to/my-board/.tscircuit/simulation-board-1764652800000
+```
+
+To set up a board for this, follow the [signal integrity simulation guide](../guides/signal-integrity-simulation.mdx).
 
 ## Subcommands
 
