@@ -73,7 +73,7 @@ const refs = { pullup: "VCC", pulldown: "GND", powerClamp: "VCC", groundClamp: "
 const inverterIbis = {
   ibisModelAsset: {
     project_relative_path: "models/sn74lvc1g04.ibs",
-    url: "./models/sn74lvc1g04.ibs",
+    url: "models/sn74lvc1g04.ibs",
     mimetype: "text/plain",
   },
   ibisComponentName: "LVC1G04_DBV",
@@ -114,7 +114,7 @@ Now say what you want to test: the signal from `TX` pin `Y` to `RX` pin `A`, at 
 ```
 
 - **`pattern="clock"`** sends a simple on/off signal, which is quick to run. Use `pattern="prbs7"` for a longer, random-looking pattern that's closer to real data.
-- **`aggressorPattern="0"`** handles every other output pin on the board, even `RX`'s own unused `Y` pin. Those pins could switch and add noise, so this holds them low while you test.
+- **`aggressorPattern="0"`** holds every other output pin on the board low during the test, including `RX`'s unused `Y` pin, so they can't add noise.
 
 Here's the whole file:
 
@@ -123,7 +123,7 @@ import { simulation } from "tscircuit"
 
 const refs = { pullup: "VCC", pulldown: "GND", powerClamp: "VCC", groundClamp: "GND" }
 const inverterIbis = {
-  ibisModelAsset: { project_relative_path: "models/sn74lvc1g04.ibs", url: "./models/sn74lvc1g04.ibs", mimetype: "text/plain" },
+  ibisModelAsset: { project_relative_path: "models/sn74lvc1g04.ibs", url: "models/sn74lvc1g04.ibs", mimetype: "text/plain" },
   ibisComponentName: "LVC1G04_DBV",
   ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
   ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
@@ -163,6 +163,8 @@ Simulate DATA_TEST (1 probes)
 Simulation results written to /path/to/my-board/.tscircuit/simulation-board-1764652800000
 ```
 
+The results go in a hidden `.tscircuit` folder inside your project.
+
 {/* 🎥 Screen recording: running the command in a terminal and the progress output. */}
 
 To save the results somewhere else, pass a new folder name:
@@ -173,7 +175,7 @@ tsci simulate board.circuit.tsx --output results
 
 ## Step 5: Look at the results
 
-Open the results folder. Each simulation block (`DATA_TEST` here) gets its own folder under `channelSimulations/`, and inside it is `capture.json`. That file is what `RX` saw:
+Open the results folder, then `channelSimulations/`. There's one folder per simulation block, and inside it is `capture.json`. That file is what `RX` saw:
 
 - `timestampsSeconds`: the time points
 - `probes`: one entry per receiving pin, with the voltage at each time point in `voltageLevels`
@@ -190,11 +192,11 @@ The results folder includes a copy of your IBIS model files. Check the chip make
 
 ## When something goes wrong
 
-**An error starting with `ngspice:`.** ngspice isn't installed or isn't on your path. Make sure `ngspice --version` works in the same terminal.
+**An error saying `ngspice` wasn't found.** ngspice isn't installed or isn't on your path. Make sure `ngspice --version` works in the same terminal.
 
-**The model file can't be found.** Run `tsci simulate` from your project folder, and check that `project_relative_path` matches where the `.ibs` file is. Unzip the download first, because the `.zip` itself won't work.
+**The model file can't be found.** Check that `project_relative_path` matches where the `.ibs` file sits inside your project folder. Unzip the download first, because the `.zip` itself won't work.
 
-**The board has no stackup (`no pcb_stackup`).** Add a `fabricatorPreset` to your `<board>` so tscircuit knows what the board is made of.
+**The board needs a stackup.** Add a `fabricatorPreset` to your `<board>` so tscircuit knows what the board is made of.
 
 **`Aggressors ... need a declared state`.** Some other output pin could switch and add noise, maybe an unused pin on one of your own chips. Add `aggressorPattern="0"` to hold those pins low.
 
@@ -206,6 +208,6 @@ The results folder includes a copy of your IBIS model files. Check the chip make
 
 ## Coming from `spiceEngine="pcb_spice"`?
 
-The old `spiceEngine="pcb_spice"` setting has been replaced. Remove it, describe your signals with `<simulation.pcbtransientchannelsimulation>` as shown in Step 3, and run `tsci simulate` again. If you saved Circuit JSON from the old setup, regenerate it from your `.tsx` file.
+The old `spiceEngine="pcb_spice"` setting has been replaced. Remove it, describe your signals with `<simulation.pcbtransientchannelsimulation>` as shown in Step 3, and run `tsci simulate` again. If you saved a `.json` circuit file from the old setup, make it again from your `.tsx` file.
 
 Keep signal integrity and regular [SPICE simulations](./spice-simulation/introduction.mdx) in separate files, since `tsci simulate` runs one kind at a time.
