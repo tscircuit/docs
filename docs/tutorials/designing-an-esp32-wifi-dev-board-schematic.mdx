@@ -1,0 +1,571 @@
+---
+title: Designing an ESP32 WiFi Dev Board Schematic
+sidebar_label: ESP32 WiFi Dev Board (Schematic)
+description: >-
+  Step-by-step schematic capture tutorial for a complete ESP32-WROOM-32E WiFi
+  development board using JLCPCB-stocked components, USB-C power regulation,
+  CP2102N USB-UART bridge, and automatic bootloader reset in tscircuit.
+---
+
+import CircuitPreview from "@site/src/components/CircuitPreview"
+import TscircuitIframe from "@site/src/components/TscircuitIframe"
+
+## Overview
+
+In this tutorial, you will design the complete **schematic** for a custom **ESP32-WROOM-32E WiFi & Bluetooth development board** in tscircuit using readily stocked JLCPCB SMT parts. Because we are focusing strictly on schematic capture and electrical connectivity first, we set `routingDisabled` on `<board>` so you can iterate rapidly on symbols, net labels, decoupling, and pin strapping before moving to PCB layout.
+
+<TscircuitIframe
+  defaultActiveTab="schematic"
+  code={`
+export default () => (
+  <board routingDisabled>
+    {/* 1. USB-C Receptacle & 3.3V LDO Regulator */}
+    <connector
+      name="J1"
+      footprint="pinrow6"
+      manufacturerPartNumber="TYPE-C-31-M-12"
+      supplierPartNumbers={{ jlcpcb: ["C165948"] }}
+      schX={-15}
+      schY={4.5}
+      schWidth={1.48}
+      pinLabels={{
+        pin1: "VBUS",
+        pin2: "DP1",
+        pin3: "DN1",
+        pin4: "CC1",
+        pin5: "CC2",
+        pin6: "GND",
+      }}
+      pinAttributes={{
+        VBUS: { providesPower: true },
+        GND: { requiresGround: true },
+      }}
+      schPortArrangement={{
+        rightSide: {
+          pins: ["VBUS", "DP1", "DN1", "CC1", "CC2", "GND"],
+          direction: "top-to-bottom",
+        },
+      }}
+    />
+    <resistor name="R1" resistance="5.1k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25905"] }} schX={-11.2} schY={2.5} schRotation="90deg" />
+    <resistor name="R2" resistance="5.1k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25905"] }} schX={-9.6} schY={2.5} schRotation="90deg" />
+    <capacitor name="C1" capacitance="10uF" footprint="0805" supplierPartNumbers={{ jlcpcb: ["C19702"] }} schX={-10.4} schY={6.5} schRotation="90deg" />
+    <chip
+      name="U2"
+      footprint="sot223"
+      manufacturerPartNumber="AMS1117-3.3"
+      supplierPartNumbers={{ jlcpcb: ["C6186"] }}
+      schX={-6.8}
+      schY={6.8}
+      pinLabels={{ pin1: "GND", pin2: "VOUT", pin3: "VIN" }}
+      pinAttributes={{
+        VIN: { requiresPower: true },
+        VOUT: { providesPower: true },
+        GND: { requiresGround: true },
+      }}
+      schPortArrangement={{
+        leftSide: { pins: ["VIN"], direction: "top-to-bottom" },
+        rightSide: { pins: ["VOUT"], direction: "top-to-bottom" },
+        bottomSide: { pins: ["GND"], direction: "left-to-right" },
+      }}
+    />
+    <capacitor name="C2" capacitance="22uF" footprint="0805" supplierPartNumbers={{ jlcpcb: ["C45783"] }} schX={-3.4} schY={6.5} schRotation="90deg" />
+    <capacitor name="C3" capacitance="100nF" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C14663"] }} schX={-1.8} schY={6.5} schRotation="90deg" />
+
+    {/* 2. CP2102N USB-to-UART Bridge & Auto-Program Circuit */}
+    <chip
+      name="U3"
+      footprint="qfn28"
+      manufacturerPartNumber="CP2102N-A02-GQFN28"
+      supplierPartNumbers={{ jlcpcb: ["C969191"] }}
+      schX={-10.8}
+      schY={-4}
+      pinLabels={{
+        pin1: "VDD",
+        pin2: "REGIN",
+        pin3: "VBUS_SNS",
+        pin4: "D_P",
+        pin5: "D_N",
+        pin6: "RSTB",
+        pin7: "TXD",
+        pin8: "RXD",
+        pin9: "DTR",
+        pin10: "RTS",
+        pin11: "GND",
+      }}
+      pinAttributes={{
+        VDD: { requiresPower: true },
+        REGIN: { requiresPower: true },
+        GND: { requiresGround: true },
+      }}
+      schPortArrangement={{
+        leftSide: {
+          pins: ["REGIN", "VDD", "VBUS_SNS", "D_P", "D_N", "RSTB"],
+          direction: "top-to-bottom",
+        },
+        rightSide: {
+          pins: ["TXD", "RXD", "DTR", "RTS"],
+          direction: "top-to-bottom",
+        },
+        bottomSide: { pins: ["GND"], direction: "left-to-right" },
+      }}
+    />
+    <resistor name="R9" resistance="4.7k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25900"] }} schX={-15} schY={-5.2} />
+    <capacitor name="C7" capacitance="100nF" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C14663"] }} schX={-15} schY={-2.5} schRotation="90deg" />
+    <resistor name="R5" resistance="10k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25744"] }} schX={-6.2} schY={-2.8} />
+    <transistor name="Q1" type="npn" footprint="sot23" manufacturerPartNumber="S8050" supplierPartNumbers={{ jlcpcb: ["C2146"] }} schX={-3.2} schY={-2.8} />
+    <resistor name="R6" resistance="10k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25744"] }} schX={-6.2} schY={-6} />
+    <transistor name="Q2" type="npn" footprint="sot23" manufacturerPartNumber="S8050" supplierPartNumbers={{ jlcpcb: ["C2146"] }} schX={-3.2} schY={-6} />
+
+    {/* 3. ESP32-WROOM-32E Module, Reset/Boot & Status LEDs */}
+    <chip
+      name="U1"
+      footprint="soic16"
+      manufacturerPartNumber="ESP32-WROOM-32E-N4"
+      supplierPartNumbers={{ jlcpcb: ["C701342"] }}
+      schX={6.5}
+      schY={0}
+      pinLabels={{
+        pin1: "GND1",
+        pin2: "V3_3",
+        pin3: "EN",
+        pin4: "IO0",
+        pin5: "IO2",
+        pin6: "IO4",
+        pin7: "IO5",
+        pin8: "RXD0",
+        pin9: "TXD0",
+        pin10: "IO18",
+        pin11: "IO19",
+        pin12: "IO21",
+        pin13: "IO22",
+        pin14: "IO23",
+        pin15: "GND2",
+      }}
+      pinAttributes={{
+        V3_3: { requiresPower: true },
+        GND1: { requiresGround: true },
+        GND2: { requiresGround: true },
+      }}
+      schPortArrangement={{
+        leftSide: {
+          pins: ["V3_3", "EN", "IO0", "RXD0", "TXD0", "GND1"],
+          direction: "top-to-bottom",
+        },
+        rightSide: {
+          pins: ["IO2", "IO4", "IO5", "IO18", "IO19", "IO21", "IO22", "IO23", "GND2"],
+          direction: "top-to-bottom",
+        },
+      }}
+    />
+    <capacitor name="C4" capacitance="10uF" footprint="0805" supplierPartNumbers={{ jlcpcb: ["C19702"] }} schX={0.5} schY={3.2} schRotation="90deg" />
+    <capacitor name="C5" capacitance="100nF" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C14663"] }} schX={2.2} schY={3.2} schRotation="90deg" />
+    <resistor name="R3" resistance="10k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25744"] }} schX={0.2} schY={-0.2} schRotation="90deg" />
+    <capacitor name="C6" capacitance="1uF" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C52923"] }} schX={0.2} schY={-2.5} schRotation="90deg" />
+    <pushbutton name="SW1" footprint="pushbutton" manufacturerPartNumber="TS-1187A-B-A-B" supplierPartNumbers={{ jlcpcb: ["C318884"] }} schX={0.2} schY={-4.8} />
+    <resistor name="R4" resistance="10k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25744"] }} schX={2.5} schY={-0.2} schRotation="90deg" />
+    <pushbutton name="SW2" footprint="pushbutton" manufacturerPartNumber="TS-1187A-B-A-B" supplierPartNumbers={{ jlcpcb: ["C318884"] }} schX={2.5} schY={-2.8} />
+
+    <resistor name="R7" resistance="1k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C11702"] }} schX={11.5} schY={3.2} />
+    <led name="LED1" color="green" footprint="0603" supplierPartNumbers={{ jlcpcb: ["C72043"] }} schX={14} schY={3.2} />
+    <resistor name="R8" resistance="1k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C11702"] }} schX={11.5} schY={1.2} />
+    <led name="LED2" color="blue" footprint="0603" supplierPartNumbers={{ jlcpcb: ["C72041"] }} schX={14} schY={1.2} />
+
+    <trace from=".J1 > .VBUS" to="net.VBUS" />
+    <trace from=".J1 > .GND" to="net.GND" />
+    <trace from=".J1 > .DP1" to="net.USB_DP" />
+    <trace from=".J1 > .DN1" to="net.USB_DM" />
+    <trace from=".J1 > .CC1" to=".R1 > .pin2" />
+    <trace from=".R1 > .pin1" to="net.GND" />
+    <trace from=".J1 > .CC2" to=".R2 > .pin2" />
+    <trace from=".R2 > .pin1" to="net.GND" />
+    <trace from=".C1 > .pin2" to="net.VBUS" />
+    <trace from=".C1 > .pin1" to="net.GND" />
+    <trace from=".U2 > .VIN" to="net.VBUS" />
+    <trace from=".U2 > .GND" to="net.GND" />
+    <trace from=".U2 > .VOUT" to="net.V3_3" />
+    <trace from=".C2 > .pin2" to="net.V3_3" />
+    <trace from=".C2 > .pin1" to="net.GND" />
+    <trace from=".C3 > .pin2" to="net.V3_3" />
+    <trace from=".C3 > .pin1" to="net.GND" />
+
+    <trace from=".U3 > .REGIN" to="net.V3_3" />
+    <trace from=".U3 > .VDD" to="net.V3_3" />
+    <trace from=".U3 > .VBUS_SNS" to="net.VBUS" />
+    <trace from=".U3 > .D_P" to="net.USB_DP" />
+    <trace from=".U3 > .D_N" to="net.USB_DM" />
+    <trace from=".U3 > .GND" to="net.GND" />
+    <trace from=".U3 > .RSTB" to=".R9 > .pin2" />
+    <trace from=".R9 > .pin1" to="net.V3_3" />
+    <trace from=".C7 > .pin2" to="net.V3_3" />
+    <trace from=".C7 > .pin1" to="net.GND" />
+    <trace from=".U3 > .TXD" to="net.ESP_RXD0" />
+    <trace from=".U3 > .RXD" to="net.ESP_TXD0" />
+    <trace from=".U3 > .DTR" to=".R5 > .pin1" />
+    <trace from=".R5 > .pin2" to=".Q1 > .base" />
+    <trace from=".Q1 > .emitter" to=".U3 > .RTS" />
+    <trace from=".Q1 > .collector" to="net.ESP_EN" />
+    <trace from=".U3 > .RTS" to=".R6 > .pin1" />
+    <trace from=".R6 > .pin2" to=".Q2 > .base" />
+    <trace from=".Q2 > .emitter" to=".U3 > .DTR" />
+    <trace from=".Q2 > .collector" to="net.ESP_IO0" />
+
+    <trace from=".U1 > .V3_3" to="net.V3_3" />
+    <trace from=".U1 > .GND1" to="net.GND" />
+    <trace from=".U1 > .GND2" to="net.GND" />
+    <trace from=".U1 > .EN" to="net.ESP_EN" />
+    <trace from=".U1 > .IO0" to="net.ESP_IO0" />
+    <trace from=".U1 > .RXD0" to="net.ESP_RXD0" />
+    <trace from=".U1 > .TXD0" to="net.ESP_TXD0" />
+    <trace from=".C4 > .pin2" to="net.V3_3" />
+    <trace from=".C4 > .pin1" to="net.GND" />
+    <trace from=".C5 > .pin2" to="net.V3_3" />
+    <trace from=".C5 > .pin1" to="net.GND" />
+    <trace from=".R3 > .pin2" to="net.V3_3" />
+    <trace from=".R3 > .pin1" to="net.ESP_EN" />
+    <trace from=".C6 > .pin2" to="net.ESP_EN" />
+    <trace from=".C6 > .pin1" to="net.GND" />
+    <trace from=".SW1 > .pin1" to="net.GND" />
+    <trace from=".SW1 > .pin2" to="net.ESP_EN" />
+    <trace from=".R4 > .pin2" to="net.V3_3" />
+    <trace from=".R4 > .pin1" to="net.ESP_IO0" />
+    <trace from=".SW2 > .pin1" to="net.GND" />
+    <trace from=".SW2 > .pin2" to="net.ESP_IO0" />
+
+    <trace from=".R7 > .pin1" to="net.V3_3" />
+    <trace from=".R7 > .pin2" to=".LED1 > .anode" />
+    <trace from=".LED1 > .cathode" to="net.GND" />
+    <trace from=".U1 > .IO2" to=".R8 > .pin1" />
+    <trace from=".R8 > .pin2" to=".LED2 > .anode" />
+    <trace from=".LED2 > .cathode" to="net.GND" />
+  </board>
+)
+`}
+/>
+
+## Architecture & JLCPCB Part Selection
+
+A reliable USB-powered ESP32 development board schematic divides cleanly into four functional subsystems:
+
+```mermaid
+flowchart LR
+  USBC["USB-C 5V & Data (J1 C165948)"] -->|"VBUS (5V)"| LDO["AMS1117-3.3 LDO (U2 C6186)"]
+  LDO -->|"V3_3 (3.3V, 800mA)"| ESP32["ESP32-WROOM-32E (U1 C701342)"]
+  USBC -->|"USB_DP / USB_DM"| UART["CP2102N USB-UART (U3 C969191)"]
+  UART -->|"TXD / RXD"| ESP32
+  UART -->|"DTR / RTS"| AUTOPROG["Dual-NPN Auto-Reset (Q1, Q2 C2146)"]
+  AUTOPROG -->|"ESP_EN / ESP_IO0"| ESP32
+  BTN["RESET & BOOT Buttons (SW1, SW2 C318884)"] -->|"ESP_EN / ESP_IO0"| ESP32
+  ESP32 -->|"IO2"| LEDS["3.3V & User LEDs (LED1, LED2)"]
+```
+
+Every part in this schematic is chosen from high-stock **JLCPCB Basic** or standard SMT assembly inventory so the BOM is immediately manufacturable when you later transition to PCB layout (see [Importing from JLCPCB](/guides/importing-modules-and-chips/importing-from-jlcpcb)):
+
+| Reference | Component | Part Number | JLCPCB Part # | Role |
+| :--- | :--- | :--- | :--- | :--- |
+| `U1` | [`<chip />`](/elements/chip) | `ESP32-WROOM-32E-N4` | `C701342` | 2.4 GHz WiFi + BLE MCU module (4 MB Flash) |
+| `U2` | [`<chip />`](/elements/chip) | `AMS1117-3.3` | `C6186` | 5V to 3.3V LDO linear regulator (JLCPCB Basic) |
+| `U3` | [`<chip />`](/elements/chip) | `CP2102N-A02-GQFN28` | `C969191` | USB 2.0 Full-Speed to UART bridge |
+| `J1` | [`<connector />`](/elements/connector) | `TYPE-C-31-M-12` | `C165948` | 16-pin USB-C 2.0 receptacle |
+| `Q1`, `Q2` | [`<transistor />`](/elements/transistor) | `S8050` | `C2146` | Dual NPN transistors for `DTR`/`RTS` auto-flashing |
+| `SW1`, `SW2` | [`<pushbutton />`](/elements/pushbutton) | `TS-1187A-B-A-B` | `C318884` | Tactile switches for manual `RESET` (`EN`) and `BOOT` (`IO0`) |
+| `R1`, `R2` | [`<resistor />`](/elements/resistor) | `5.1kΩ 0402` | `C25905` | USB-C `CC1`/`CC2` downstream 5V sink pulldowns |
+| `C1`–`C7` | [`<capacitor />`](/elements/capacitor) | `22uF` / `10uF` / `1uF` / `100nF` | `C45783` / `C19702` / `C52923` / `C14663` | LDO stability, RF burst decoupling, and `EN` RC delay |
+
+---
+
+## Step 1: USB-C 5V Power Input & 3.3V LDO Regulation
+
+USB-C sources do not enable `VBUS` unless the sink pulls **both** `CC1` and `CC2` to `GND` through independent **5.1 kΩ resistors** (`R1` and `R2` — never tie `CC1` and `CC2` to a single shared resistor, or active e-marked cables will fail to detect the board).
+
+The ESP32 radio draws brief `>400 mA` current spikes during WiFi transmission, so `AMS1117-3.3` (`U2`) is paired with a `10 uF` input capacitor (`C1`) on `net.VBUS` and a `22 uF` + `100 nF` output bank (`C2`, `C3`) on `net.V3_3`.
+
+<CircuitPreview
+  defaultView="schematic"
+  hidePCBTab
+  hide3DTab
+  code={`
+export default () => (
+  <board routingDisabled>
+    <connector
+      name="J1"
+      footprint="pinrow6"
+      manufacturerPartNumber="TYPE-C-31-M-12"
+      supplierPartNumbers={{ jlcpcb: ["C165948"] }}
+      schX={-8}
+      schY={0}
+      schWidth={1.48}
+      pinLabels={{
+        pin1: "VBUS",
+        pin2: "DP1",
+        pin3: "DN1",
+        pin4: "CC1",
+        pin5: "CC2",
+        pin6: "GND",
+      }}
+      pinAttributes={{
+        VBUS: { providesPower: true },
+        GND: { requiresGround: true },
+      }}
+      schPortArrangement={{
+        rightSide: {
+          pins: ["VBUS", "DP1", "DN1", "CC1", "CC2", "GND"],
+          direction: "top-to-bottom",
+        },
+      }}
+    />
+
+    <resistor name="R1" resistance="5.1k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25905"] }} schX={-4.6} schY={-1.8} schRotation="90deg" />
+    <resistor name="R2" resistance="5.1k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25905"] }} schX={-3.1} schY={-1.8} schRotation="90deg" />
+    <capacitor name="C1" capacitance="10uF" footprint="0805" supplierPartNumbers={{ jlcpcb: ["C19702"] }} schX={-1.2} schY={0} schRotation="90deg" />
+
+    <chip
+      name="U2"
+      footprint="sot223"
+      manufacturerPartNumber="AMS1117-3.3"
+      supplierPartNumbers={{ jlcpcb: ["C6186"] }}
+      schX={2.2}
+      schY={0.5}
+      pinLabels={{ pin1: "GND", pin2: "VOUT", pin3: "VIN" }}
+      pinAttributes={{
+        VIN: { requiresPower: true },
+        VOUT: { providesPower: true },
+        GND: { requiresGround: true },
+      }}
+      schPortArrangement={{
+        leftSide: { pins: ["VIN"], direction: "top-to-bottom" },
+        rightSide: { pins: ["VOUT"], direction: "top-to-bottom" },
+        bottomSide: { pins: ["GND"], direction: "left-to-right" },
+      }}
+    />
+
+    <capacitor name="C2" capacitance="22uF" footprint="0805" supplierPartNumbers={{ jlcpcb: ["C45783"] }} schX={5.6} schY={0} schRotation="90deg" />
+    <capacitor name="C3" capacitance="100nF" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C14663"] }} schX={7.4} schY={0} schRotation="90deg" />
+
+    <trace from=".J1 > .VBUS" to="net.VBUS" />
+    <trace from=".J1 > .GND" to="net.GND" />
+    <trace from=".J1 > .CC1" to=".R1 > .pin2" />
+    <trace from=".R1 > .pin1" to="net.GND" />
+    <trace from=".J1 > .CC2" to=".R2 > .pin2" />
+    <trace from=".R2 > .pin1" to="net.GND" />
+    <trace from=".C1 > .pin2" to="net.VBUS" />
+    <trace from=".C1 > .pin1" to="net.GND" />
+    <trace from=".U2 > .VIN" to="net.VBUS" />
+    <trace from=".U2 > .GND" to="net.GND" />
+    <trace from=".U2 > .VOUT" to="net.V3_3" />
+    <trace from=".C2 > .pin2" to="net.V3_3" />
+    <trace from=".C2 > .pin1" to="net.GND" />
+    <trace from=".C3 > .pin2" to="net.V3_3" />
+    <trace from=".C3 > .pin1" to="net.GND" />
+  </board>
+)
+`}
+/>
+
+---
+
+## Step 2: ESP32-WROOM-32E Core, Power-On Reset & Boot Strapping
+
+Next, place the `ESP32-WROOM-32E-N4` module (`U1`) with local RF decoupling (`C4` `10 uF` + `C5` `100 nF`) and two essential strapping networks:
+
+1. **Power-On Reset (`EN`)**: `R3` (`10 kΩ` to `V3_3`) and `C6` (`1 uF` to `GND`) form an RC delay (`τ = 10 ms`) that keeps `EN` low until the `3.3V` rail stabilizes, paired with tactile button `SW1` for manual reset.
+2. **Download Boot Mode (`IO0`)**: `R4` (`10 kΩ` pull-up) ensures normal SPI Flash boot by default, while holding `SW2` low during reset enters the UART ROM bootloader.
+
+<CircuitPreview
+  defaultView="schematic"
+  hidePCBTab
+  hide3DTab
+  code={`
+export default () => (
+  <board routingDisabled>
+    <chip
+      name="U1"
+      footprint="soic16"
+      manufacturerPartNumber="ESP32-WROOM-32E-N4"
+      supplierPartNumbers={{ jlcpcb: ["C701342"] }}
+      schX={3.5}
+      schY={0}
+      pinLabels={{
+        pin1: "GND1",
+        pin2: "V3_3",
+        pin3: "EN",
+        pin4: "IO0",
+        pin5: "IO2",
+        pin6: "IO4",
+        pin7: "IO5",
+        pin8: "RXD0",
+        pin9: "TXD0",
+        pin10: "IO18",
+        pin11: "IO19",
+        pin12: "IO21",
+        pin13: "IO22",
+        pin14: "IO23",
+        pin15: "GND2",
+      }}
+      pinAttributes={{
+        V3_3: { requiresPower: true },
+        GND1: { requiresGround: true },
+        GND2: { requiresGround: true },
+      }}
+      schPortArrangement={{
+        leftSide: {
+          pins: ["V3_3", "EN", "IO0", "RXD0", "TXD0", "GND1"],
+          direction: "top-to-bottom",
+        },
+        rightSide: {
+          pins: ["IO2", "IO4", "IO5", "IO18", "IO19", "IO21", "IO22", "IO23", "GND2"],
+          direction: "top-to-bottom",
+        },
+      }}
+    />
+
+    <capacitor name="C4" capacitance="10uF" footprint="0805" supplierPartNumbers={{ jlcpcb: ["C19702"] }} schX={-3.5} schY={2.5} schRotation="90deg" />
+    <capacitor name="C5" capacitance="100nF" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C14663"] }} schX={-1.8} schY={2.5} schRotation="90deg" />
+
+    <resistor name="R3" resistance="10k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25744"] }} schX={-4.8} schY={-0.6} schRotation="90deg" />
+    <capacitor name="C6" capacitance="1uF" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C52923"] }} schX={-4.8} schY={-2.8} schRotation="90deg" />
+    <pushbutton name="SW1" footprint="pushbutton" manufacturerPartNumber="TS-1187A-B-A-B" supplierPartNumbers={{ jlcpcb: ["C318884"] }} schX={-7.2} schY={-2.8} />
+
+    <resistor name="R4" resistance="10k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25744"] }} schX={-1.8} schY={-0.6} schRotation="90deg" />
+    <pushbutton name="SW2" footprint="pushbutton" manufacturerPartNumber="TS-1187A-B-A-B" supplierPartNumbers={{ jlcpcb: ["C318884"] }} schX={-1.8} schY={-2.8} />
+
+    <trace from=".U1 > .V3_3" to="net.V3_3" />
+    <trace from=".U1 > .GND1" to="net.GND" />
+    <trace from=".U1 > .GND2" to="net.GND" />
+    <trace from=".U1 > .EN" to="net.ESP_EN" />
+    <trace from=".U1 > .IO0" to="net.ESP_IO0" />
+    <trace from=".C4 > .pin2" to="net.V3_3" />
+    <trace from=".C4 > .pin1" to="net.GND" />
+    <trace from=".C5 > .pin2" to="net.V3_3" />
+    <trace from=".C5 > .pin1" to="net.GND" />
+    <trace from=".R3 > .pin2" to="net.V3_3" />
+    <trace from=".R3 > .pin1" to="net.ESP_EN" />
+    <trace from=".C6 > .pin2" to="net.ESP_EN" />
+    <trace from=".C6 > .pin1" to="net.GND" />
+    <trace from=".SW1 > .pin1" to="net.GND" />
+    <trace from=".SW1 > .pin2" to="net.ESP_EN" />
+    <trace from=".R4 > .pin2" to="net.V3_3" />
+    <trace from=".R4 > .pin1" to="net.ESP_IO0" />
+    <trace from=".SW2 > .pin1" to="net.GND" />
+    <trace from=".SW2 > .pin2" to="net.ESP_IO0" />
+  </board>
+)
+`}
+/>
+
+---
+
+## Step 3: CP2102N USB-to-UART Bridge & Auto-Program Logic
+
+To flash firmware over USB with `esptool.py` without holding `BOOT`, we pair the **CP2102N** (`U3`) with a cross-coupled NPN transistor pair (`Q1` and `Q2`, `S8050`). This circuit prevents unintended resets when a serial monitor asserts both `DTR` and `RTS` simultaneously:
+
+| `DTR` | `RTS` | `ESP_EN` | `ESP_IO0` | Operating State |
+| :---: | :---: | :---: | :---: | :--- |
+| `1` | `1` | `1` | `1` | Normal idle execution |
+| `0` | `0` | `1` | `1` | Serial terminal open (no reset) |
+| `1` | `0` | `0` | `1` | Assert hardware `RESET` (`Q1` conducts) |
+| `0` | `1` | `1` | `0` | Hold `IO0` low (`Q2` conducts) to enter UART bootloader |
+
+Note the crossed UART net names: `U3.TXD` drives `net.ESP_RXD0` (`U1.RXD0`), and `U3.RXD` listens to `net.ESP_TXD0` (`U1.TXD0`).
+
+<CircuitPreview
+  defaultView="schematic"
+  hidePCBTab
+  hide3DTab
+  code={`
+export default () => (
+  <board routingDisabled>
+    <chip
+      name="U3"
+      footprint="qfn28"
+      manufacturerPartNumber="CP2102N-A02-GQFN28"
+      supplierPartNumbers={{ jlcpcb: ["C969191"] }}
+      schX={-3.5}
+      schY={0}
+      pinLabels={{
+        pin1: "VDD",
+        pin2: "REGIN",
+        pin3: "VBUS_SNS",
+        pin4: "D_P",
+        pin5: "D_N",
+        pin6: "RSTB",
+        pin7: "TXD",
+        pin8: "RXD",
+        pin9: "DTR",
+        pin10: "RTS",
+        pin11: "GND",
+      }}
+      pinAttributes={{
+        VDD: { requiresPower: true },
+        REGIN: { requiresPower: true },
+        GND: { requiresGround: true },
+      }}
+      schPortArrangement={{
+        leftSide: {
+          pins: ["REGIN", "VDD", "VBUS_SNS", "D_P", "D_N", "RSTB"],
+          direction: "top-to-bottom",
+        },
+        rightSide: {
+          pins: ["TXD", "RXD", "DTR", "RTS"],
+          direction: "top-to-bottom",
+        },
+        bottomSide: { pins: ["GND"], direction: "left-to-right" },
+      }}
+    />
+
+    <resistor name="R9" resistance="4.7k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25900"] }} schX={-7.8} schY={-1.2} />
+    <capacitor name="C7" capacitance="100nF" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C14663"] }} schX={-7.8} schY={1.5} schRotation="90deg" />
+
+    <resistor name="R5" resistance="10k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25744"] }} schX={1.2} schY={1.2} />
+    <transistor name="Q1" type="npn" footprint="sot23" manufacturerPartNumber="S8050" supplierPartNumbers={{ jlcpcb: ["C2146"] }} schX={4.2} schY={1.2} />
+
+    <resistor name="R6" resistance="10k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25744"] }} schX={1.2} schY={-1.8} />
+    <transistor name="Q2" type="npn" footprint="sot23" manufacturerPartNumber="S8050" supplierPartNumbers={{ jlcpcb: ["C2146"] }} schX={4.2} schY={-1.8} />
+
+    <trace from=".U3 > .REGIN" to="net.V3_3" />
+    <trace from=".U3 > .VDD" to="net.V3_3" />
+    <trace from=".U3 > .VBUS_SNS" to="net.VBUS" />
+    <trace from=".U3 > .D_P" to="net.USB_DP" />
+    <trace from=".U3 > .D_N" to="net.USB_DM" />
+    <trace from=".U3 > .GND" to="net.GND" />
+    <trace from=".U3 > .RSTB" to=".R9 > .pin2" />
+    <trace from=".R9 > .pin1" to="net.V3_3" />
+    <trace from=".C7 > .pin2" to="net.V3_3" />
+    <trace from=".C7 > .pin1" to="net.GND" />
+    <trace from=".U3 > .TXD" to="net.ESP_RXD0" />
+    <trace from=".U3 > .RXD" to="net.ESP_TXD0" />
+    <trace from=".U3 > .DTR" to=".R5 > .pin1" />
+    <trace from=".R5 > .pin2" to=".Q1 > .base" />
+    <trace from=".Q1 > .emitter" to=".U3 > .RTS" />
+    <trace from=".Q1 > .collector" to="net.ESP_EN" />
+    <trace from=".U3 > .RTS" to=".R6 > .pin1" />
+    <trace from=".R6 > .pin2" to=".Q2 > .base" />
+    <trace from=".Q2 > .emitter" to=".U3 > .DTR" />
+    <trace from=".Q2 > .collector" to="net.ESP_IO0" />
+  </board>
+)
+`}
+/>
+
+---
+
+## Step 4: Status LEDs & Verifying Locally with the CLI
+
+Finally, we add a `3.3V` power indicator (`R7` + `LED1`) and a user-programmable status LED on `IO2` (`R8` + `LED2`, kept at `1 kΩ` so it does not interfere with `IO2`'s boot strapping behavior), producing the complete schematic shown at the top of this page.
+
+To develop, inspect, and validate the schematic locally on your machine:
+
+```bash
+mkdir esp32-wifi-dev-board && cd esp32-wifi-dev-board
+tsci init
+```
+
+Paste the full circuit from the Overview into `index.tsx`, then launch the interactive preview or build Circuit JSON diagnostics using [`tsci dev`](/command-line/tsci-dev) and [`tsci build`](/command-line/tsci-build):
+
+```bash
+# Open interactive browser schematic viewer
+tsci dev
+
+# Compile Circuit JSON and verify zero electrical or schematic errors
+tsci build
+```
