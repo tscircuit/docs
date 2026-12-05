@@ -1,13 +1,13 @@
 ---
 title: <silkscreentext />
 description: >-
-  The `<silkscreentext />` element is used to add text to the silkscreen layer
-  within a PCB footprint.
+  The `<silkscreentext />` element adds silkscreen text labels to a PCB board
+  or within a custom component footprint.
 ---
 
 ## Overview
 
-The `<silkscreentext />` element is used to add text to the silkscreen layer within a PCB footprint.
+The `<silkscreentext />` element renders text on the PCB silkscreen layer. You can place it directly inside a `<board>` (or `<group>`) for board-level markings such as revision numbers and pin labels, or inside a `<footprint>` for custom component labels.
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
@@ -16,50 +16,161 @@ import CircuitPreview from "@site/src/components/CircuitPreview"
   defaultView="pcb"
   code={`
   export default () => (
-    <board width="10mm" height="10mm">
-      <silkscreentext text="Hello, World!" fontSize="1mm" />
+    <board width="14mm" height="10mm">
+      <silkscreentext
+        text="Hello, World!"
+        pcbX={0}
+        pcbY={0}
+        fontSize="1mm"
+      />
     </board>
   )`}
 />
 
-
-
 ## Properties
 
-| Property        | Type   | Description                                                                                                   |
-|-----------------|--------|---------------------------------------------------------------------------------------------------------------|
-| `text`            | string | The text string to display.                                                                                   |
-| `anchorAlignment` | enum   | Alignment of the text. One of "center", "top_left", "top_right", "bottom_left", "bottom_right". Defaults to "center". |
-| `font`            | enum   | Optional. The font type, e.g. `"tscircuit2024"`.                                                                |
-| `fontSize`        | length | Optional. The size of the font. If not specified, inherits from the board's `pcbStyle.silkscreenFontSize` if set. |
-| `pcbRotation`     | angle  | Optional. Rotation of the text on the PCB. Defaults to `0`.                                                     |
-| `isKnockout`      | boolean| Optional. If true, the text will "knock out" the silkscreen background around it.                              |
-| `knockoutPadding` | length | Optional. Padding around the text when `isKnockout` is true. Can be a single value or individual sides (e.g., `knockoutPaddingLeft`). |
+| Property | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | Required. The text string to display. Inside a component `<footprint>`, the placeholders `{NAME}`, `{REF}`, and `{REFERENCE}` are replaced with the parent component's `name` (reference designator). |
+| `pcbX` | `length` | Optional. X coordinate of the text anchor point on the PCB (e.g., `0`, `"2.5mm"`). Defaults to `0`. |
+| `pcbY` | `length` | Optional. Y coordinate of the text anchor point on the PCB (e.g., `0`, `"-3mm"`). Defaults to `0`. |
+| `pcbOffsetX` | `length` | Optional. Additional X offset applied to the computed PCB position. |
+| `pcbOffsetY` | `length` | Optional. Additional Y offset applied to the computed PCB position. |
+| `anchorAlignment` | `enum` | Optional. Which point of the text bounding box aligns to `(pcbX, pcbY)`. Supports all 9 anchor positions: `"top_left"`, `"top_center"`, `"top_right"`, `"center_left"`, `"center"`, `"center_right"`, `"bottom_left"`, `"bottom_center"`, and `"bottom_right"`. Defaults to `"center"`. |
+| `font` | `enum` | Optional. Font family used to render the text. Currently `"tscircuit2024"` (default). |
+| `fontSize` | `length` | Optional. Height/size of the font (e.g., `"1mm"`). When omitted, inherits from `pcbSx`, the board's `pcbStyle.silkscreenFontSize`, or the default (`1mm`). |
+| `pcbRotation` | `angle` | Optional. Counter-clockwise rotation of the text on the PCB (e.g., `90`, `"90deg"`). Defaults to `0` (inherits parent group/component rotation when unset or `0`). |
+| `layer` | `"top" \| "bottom"` | Optional. Silkscreen layer to place the text on. Defaults to `"top"`. |
+| `layers` | `Array<"top" \| "bottom">` | Optional. Render the same silkscreen text on multiple layers simultaneously (e.g., `["top", "bottom"]`). Merged with `layer` if both are provided. |
+| `isKnockout` | `boolean` | Optional. When `true`, renders inverted text by drawing a silkscreen background block and knocking out the characters. |
+| `knockoutPadding` | `length` | Optional. Uniform padding around the text box when `isKnockout` is `true`. Defaults to `0`. |
+| `knockoutPaddingLeft` | `length` | Optional. Left padding override for knockout text. Falls back to `knockoutPadding`. |
+| `knockoutPaddingRight` | `length` | Optional. Right padding override for knockout text. Falls back to `knockoutPadding`. |
+| `knockoutPaddingTop` | `length` | Optional. Top padding override for knockout text. Falls back to `knockoutPadding`. |
+| `knockoutPaddingBottom` | `length` | Optional. Bottom padding override for knockout text. Falls back to `knockoutPadding`. |
 
-## Knockout Text
+## Positioning, Alignment, and Rotation
 
-Knockout text allows you to create readable text by removing the background silkscreen material. This is particularly useful when text is placed over other silkscreen elements or copper pours.
+Use `pcbX` and `pcbY` to place the anchor point, `anchorAlignment` to control how the text box attaches to that anchor point, and `pcbRotation` to rotate the label counter-clockwise in degrees.
 
 <CircuitPreview
   hideSchematicTab
   defaultView="pcb"
   code={`
   export default () => (
-    <board width="20mm" height="20mm">
-      <silkscreentext 
-        text="KNOCKOUT" 
-        pcbX={0} 
-        pcbY={0} 
-        fontSize="1.5mm" 
-        isKnockout 
+    <board width="22mm" height="14mm">
+      <silkscreentext
+        text="TOP LEFT"
+        pcbX={-9}
+        pcbY={5}
+        anchorAlignment="top_left"
+        fontSize="1mm"
+      />
+      <silkscreentext
+        text="CENTER"
+        pcbX={0}
+        pcbY={0}
+        anchorAlignment="center"
+        fontSize="1.2mm"
+      />
+      <silkscreentext
+        text="BOTTOM RIGHT"
+        pcbX={9}
+        pcbY={-5}
+        anchorAlignment="bottom_right"
+        fontSize="1mm"
+      />
+      <silkscreentext
+        text="ROT 90"
+        pcbX={8}
+        pcbY={0}
+        pcbRotation={90}
+        fontSize="1mm"
       />
     </board>
   )`}
 />
 
+## Top and Bottom Layers
+
+By default, silkscreen text is placed on the `"top"` layer. Set `layer="bottom"` to place text on the underside of the board, or pass `layers={["top", "bottom"]}` to mirror the same label onto both silkscreen layers.
+
+<CircuitPreview
+  hideSchematicTab
+  defaultView="pcb"
+  code={`
+  export default () => (
+    <board width="18mm" height="10mm">
+      <silkscreentext text="REV 1.0" pcbX={0} pcbY={2.5} layer="top" fontSize="1mm" />
+      <silkscreentext text="BACKSIDE" pcbX={0} pcbY={-2.5} layer="bottom" fontSize="1mm" />
+    </board>
+  )`}
+/>
+
+## Inside a Footprint and Reference Placeholders
+
+When `<silkscreentext />` is placed inside a component's `<footprint>`, its coordinates are relative to the footprint origin. You can use `{REF}`, `{NAME}`, or `{REFERENCE}` in `text` to automatically display the parent component's reference designator.
+
+<CircuitPreview
+  hideSchematicTab
+  defaultView="pcb"
+  code={`
+  export default () => (
+    <board width="12mm" height="10mm">
+      <chip
+        name="U1"
+        footprint={
+          <footprint>
+            <smtpad shape="rect" pcbX={-2} pcbY={0} width={1} height={1.2} portHints={["pin1"]} />
+            <smtpad shape="rect" pcbX={2} pcbY={0} width={1} height={1.2} portHints={["pin2"]} />
+            <silkscreenrect pcbX={0} pcbY={0} width={2.4} height={2.4} />
+            <silkscreentext
+              text="{REF}"
+              pcbX={0}
+              pcbY={2.2}
+              anchorAlignment="bottom_center"
+              fontSize="1mm"
+            />
+          </footprint>
+        }
+      />
+    </board>
+  )`}
+/>
+
+## Knockout Text
+
+Knockout text creates high-contrast inverted labels by filling a silkscreen background block around the text and removing the characters from it. Use `knockoutPadding` for uniform spacing or `knockoutPaddingLeft`, `knockoutPaddingRight`, `knockoutPaddingTop`, and `knockoutPaddingBottom` for individual sides.
+
+<CircuitPreview
+  hideSchematicTab
+  defaultView="pcb"
+  code={`
+  export default () => (
+    <board width="22mm" height="12mm">
+      <silkscreentext
+        text="KNOCKOUT"
+        pcbX={0}
+        pcbY={2.5}
+        fontSize="1.5mm"
+        isKnockout
+      />
+      <silkscreentext
+        text="PADDED"
+        pcbX={0}
+        pcbY={-2.5}
+        fontSize="1.2mm"
+        isKnockout
+        knockoutPadding="0.4mm"
+        knockoutPaddingLeft="1mm"
+        knockoutPaddingRight="1mm"
+      />
+    </board>
+  )`}
+/>
 
 ## Global Font Size
 
 You can set a global font size for all silkscreen text elements using the `pcbStyle` prop on the `<board />` element. See the [board documentation](../elements/board.mdx#global-silkscreen-text-size-adjustment) for details.
 
-When a global `silkscreenFontSize` is set on the board, all `<silkscreentext />` elements without an explicit `fontSize` prop will use that global size. You can still override it by providing a `fontSize` prop on individual elements.
+When a global `silkscreenFontSize` is set on the board, all `<silkscreentext />` elements without an explicit `fontSize` (or `pcbSx` override) inherit that global size. You can still override it on individual elements with `fontSize`.
