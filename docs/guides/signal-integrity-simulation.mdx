@@ -9,7 +9,7 @@ A connected trace isn't always a clean one. As a fast signal travels down copper
 
 ## Prerequisites
 
-1. A tscircuit project (`tsci init`) with a version of `tscircuit` that supports `ibisModelUrl`. For older versions, use the [example with `ibisModelAsset`](https://github.com/tscircuit/docs/blob/cc8888f57dfd5a1bc68284c4804cd4400db4c5c2/docs/guides/signal-integrity-simulation.mdx#example).
+1. A tscircuit project (`tsci init`) with `@tscircuit/cli` 0.1.2495 or later for PCB channel simulation. The example below also requires a `tscircuit` version that supports `ibisModelUrl`. On earlier `tscircuit` versions, copy the [TSX example with `ibisModelAsset`](https://github.com/tscircuit/docs/blob/cc8888f57dfd5a1bc68284c4804cd4400db4c5c2/docs/guides/signal-integrity-simulation.mdx?plain=1#L25-L82).
 2. [ngspice](https://ngspice.sourceforge.io/), e.g. `brew install ngspice` or `sudo apt install ngspice`. Check it with `ngspice --version`.
 3. The chip's IBIS model (`.ibs`). For this example, download [TI's SN74LVC1G04 models](https://www.ti.com/lit/zip/scem216c), unzip them, and copy `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` to `models/sn74lvc1g04.ibs` in your project.
 
