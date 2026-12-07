@@ -25,11 +25,7 @@ A connected trace isn't always a clean one. As a fast signal travels down copper
 import { simulation } from "tscircuit"
 
 const inverterIbis = {
-  ibisModelAsset: {
-    project_relative_path: "models/sn74lvc1g04.ibs",
-    url: "models/sn74lvc1g04.ibs",
-    mimetype: "text/plain",
-  },
+  ibisModelUrl: "models/sn74lvc1g04.ibs",
   ibisComponentName: "LVC1G04_DBV",
   ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
   ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
@@ -85,7 +81,6 @@ export default () => (
 
 - `fabricatorPreset` sets the board stackup, and the ground `<copperpour>` gives the signal a return path. The simulation needs both.
 - `ibisComponentName`, `ibisPinNameToPortLabel` and `ibisPinNameToModelName` use names from the `.ibs` file (its `[Component]`, `[Pin]` and `[Model]` sections). The model map is only needed when a pin offers several models, as this part does for 1.8 V to 5 V.
-- The `.ibs` file is read from `project_relative_path`. It is never downloaded.
 - `pattern="clock"` is quick to run; `pattern="prbs7"` is closer to real data.
 - `aggressorPattern="0"` holds every other output pin (such as `RX`'s unused `Y`) low so it can't add noise.
 
@@ -122,7 +117,7 @@ The results folder includes a copy of your IBIS files. Check the chip maker's te
 | Error | Fix |
 | --- | --- |
 | `ngspice` not found | Install ngspice and check `ngspice --version` works in the same terminal. |
-| IBIS file not found | Check `project_relative_path` points at the unzipped `.ibs` file. |
+| IBIS file not found | Set `ibisModelUrl` to the path of the unzipped `.ibs` file relative to your project root. |
 | Board needs a stackup | Add `fabricatorPreset` to `<board>`. |
 | `Aggressors ... need a declared state` | Add `aggressorPattern="0"`. |
 | `no actual reference pour` | Add a ground `<copperpour>` on another layer under the trace. |
