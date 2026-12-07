@@ -38,9 +38,26 @@ const inverterIbis = {
 const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
 
 export default () => (
-  <board width="40mm" height="20mm" layers={2} fabricatorPreset="jlcpcb_standard">
-    <chip name="TX" manufacturerPartNumber="SN74LVC1G04DBV" footprint="sot23_5" pcbX={-15} pinLabels={pins} />
-    <chip name="RX" manufacturerPartNumber="SN74LVC1G04DBV" footprint="sot23_5" pcbX={15} pinLabels={pins} />
+  <board
+    width="40mm"
+    height="20mm"
+    layers={2}
+    fabricatorPreset="jlcpcb_standard"
+  >
+    <chip
+      name="TX"
+      manufacturerPartNumber="SN74LVC1G04DBV"
+      footprint="sot23_5"
+      pcbX={-15}
+      pinLabels={pins}
+    />
+    <chip
+      name="RX"
+      manufacturerPartNumber="SN74LVC1G04DBV"
+      footprint="sot23_5"
+      pcbX={15}
+      pinLabels={pins}
+    />
     <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
     <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
     <trace from=".TX > .VCC" to="net.VCC" />
@@ -49,8 +66,17 @@ export default () => (
     <trace from=".RX > .GND" to="net.GND" />
     <trace from=".TX > .Y" to=".RX > .A" />
     <copperpour connectsTo="net.GND" layer="bottom" unbroken />
-    <simulation.pcbtransientchannelsimulation name="DATA_TEST" bitRate="20Mbps" aggressorPattern="0">
-      <simulation.pcbdriverreceiverchannel name="DATA" driverRef=".TX > .Y" receiverRef=".RX > .A" pattern="clock" />
+    <simulation.pcbtransientchannelsimulation
+      name="DATA_TEST"
+      bitRate="20Mbps"
+      aggressorPattern="0"
+    >
+      <simulation.pcbdriverreceiverchannel
+        name="DATA"
+        driverRef=".TX > .Y"
+        receiverRef=".RX > .A"
+        pattern="clock"
+      />
     </simulation.pcbtransientchannelsimulation>
   </board>
 )
@@ -65,6 +91,8 @@ export default () => (
 
 ## Run the simulation
 
+Copy the example into `board.circuit.tsx` in your project root.
+
 ```bash
 tsci simulate board.circuit.tsx
 ```
@@ -78,7 +106,7 @@ Pass `--output <dir>` to write the results to a new folder instead.
 
 ## Results
 
-Each simulation block writes `channelSimulations/<name>/capture.json` in the results folder:
+Each simulation block writes a `capture.json` file under `channelSimulations/`, in a folder named for its generated ID. For this example, open `channelSimulations/simulation_pcb_transient_channel_simulation_0/capture.json` in the results folder.
 
 - `timestampsSeconds`: the time points
 - `probes`: one entry per receiving pin, with its voltage at each time point in `voltageLevels`

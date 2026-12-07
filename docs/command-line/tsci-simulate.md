@@ -18,7 +18,7 @@ tsci simulate <file> [options]
 - `--disable-parts-engine` – disable the parts engine during circuit evaluation
 - `--output <directory>` – where to save signal integrity results (must not exist yet)
 
-The command generates a SPICE netlist from your circuit, runs the simulation, and prints the results in a table format. If your circuit has a `<simulation.pcbtransientchannelsimulation />`, it runs a signal integrity simulation instead and saves the results to a folder. See the [signal integrity guide](../guides/signal-integrity-simulation.mdx).
+The command generates a SPICE netlist from your circuit, runs the simulation, and prints the results in a table format. If your circuit has a `<simulation.pcbtransientchannelsimulation />`, it runs a signal integrity simulation instead and saves the results to a folder.
 
 ## Example
 
