@@ -15,7 +15,7 @@ A connected trace isn't always a clean one. As a fast signal travels down copper
 
 ## Example
 
-`TX` drives a 20 Mbps clock over one trace to `RX`. Each chip gets an IBIS model with `<simulation.ibismodel>`, and `<simulation.pcbtransientchannelsimulation>` picks the signal to test.
+`TX` drives alternating bits at 20 Mb/s, a 10 MHz clock, over one trace to `RX`. Each chip gets an IBIS model with `<simulation.ibismodel>`, and `<simulation.pcbtransientchannelsimulation>` picks the signal to test.
 
 <CircuitPreview
   defaultView="pcb"
@@ -84,10 +84,10 @@ export default () => (
 />
 
 - `fabricatorPreset` sets the board stackup, and the ground `<copperpour>` gives the signal a return path. The simulation needs both.
-- `ibisComponentName`, `ibisPinNameToPortLabel` and `ibisPinNameToModelName` use names from the `.ibs` file (its `[Component]`, `[Pin]` and `[Model]` sections). The model map is only needed when a pin offers several models, as this part does for 1.8 V to 5 V.
+- `ibisComponentName` selects a `[Component]` in the file. `ibisPinNameToPortLabel` maps its `[Pin]` numbers to your chip's port labels. This file offers several voltage variants, so `ibisPinNameToModelName` selects the 3.3 V models.
 - The `.ibs` file is read from `project_relative_path`. It is never downloaded.
-- `pattern="clock"` is quick to run; `pattern="prbs7"` is closer to real data.
-- `aggressorPattern="0"` holds every other output pin (such as `RX`'s unused `Y`) low so it can't add noise.
+- `pattern="prbs7"` uses a pseudo-random bit sequence instead of alternating bits.
+- `aggressorPattern="0"` holds other modeled output pins, such as `RX`'s unused `Y`, low during the run.
 
 ## Run the simulation
 
@@ -111,7 +111,7 @@ Each simulation block writes a `capture.json` file under `channelSimulations/`, 
 - `timestampsSeconds`: the time points
 - `probes`: one entry per receiving pin, with its voltage at each time point in `voltageLevels`
 
-A clean received waveform indicates good signal integrity under the simulated conditions. If it rings, overshoots, or rises too slowly, try a shorter route, a different trace width, or a slower bit rate.
+Use `timestampsSeconds` and `voltageLevels` as the time and voltage axes for the receiver waveform. Compare its levels and edge timing with the receiver's limits. A clean received waveform indicates good signal integrity under the simulated conditions.
 
 :::tip
 The results folder includes a copy of your IBIS files. Check the chip maker's terms before sharing it.

@@ -3,7 +3,7 @@ title: tsci simulate
 description: Run circuit simulations from the command line
 ---
 
-`tsci simulate` runs circuit simulations on your tscircuit designs: analog SPICE simulations, and [signal integrity simulations](../guides/signal-integrity-simulation.mdx).
+`tsci simulate` runs analog SPICE and [signal integrity simulations](../guides/signal-integrity-simulation.mdx) on tscircuit designs. The `return-current` subcommand runs PCB return-current simulations with Palace.
 
 ## Usage
 
@@ -20,7 +20,17 @@ tsci simulate <file> [options]
 
 The command generates a SPICE netlist from your circuit, runs the simulation, and prints the results in a table format. If your circuit has a `<simulation.pcbtransientchannelsimulation />`, it runs a signal integrity simulation instead and saves the results to a folder.
 
-## Example
+## PCB return current
+
+Pass a TSX or Circuit JSON file that declares a [return-current experiment](../elements/simulation-pcbreturncurrentsimulation.mdx).
+
+```bash
+tsci simulate return-current board.circuit.tsx --frequency-hz 1000000
+```
+
+Run `tsci simulate return-current --help` for solver and output options.
+
+## Analog SPICE example
 
 ```bash
 $ tsci simulate my-circuit.circuit.tsx
