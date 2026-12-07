@@ -9,7 +9,7 @@ A connected trace isn't always a clean one. As a fast signal travels down copper
 
 ## Prerequisites
 
-1. A tscircuit project (`tsci init`).
+1. A tscircuit project (`tsci init`) with `@tscircuit/cli` 0.1.2495 or later for PCB channel simulation.
 2. [ngspice](https://ngspice.sourceforge.io/), e.g. `brew install ngspice` or `sudo apt install ngspice`. Check it with `ngspice --version`.
 3. The chip's IBIS model (`.ibs`). For this example, download [TI's SN74LVC1G04 models](https://www.ti.com/lit/zip/scem216c), unzip them, and copy `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` to `models/sn74lvc1g04.ibs` in your project.
 
