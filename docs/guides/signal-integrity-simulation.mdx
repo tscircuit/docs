@@ -81,7 +81,7 @@ export default () => (
 
 - `fabricatorPreset` sets the board stackup, and the ground `<copperpour>` gives the signal a return path. The simulation needs both.
 - `ibisComponentName` selects a `[Component]` in the file. `ibisPinNameToPortLabel` maps its `[Pin]` numbers to your chip's port labels. This file offers several voltage variants, so `ibisPinNameToModelName` selects the 3.3 V models.
-- Set `ibisModelUrl` to a local file path relative to the project root. The simulator loads the file from disk.
+- Set `ibisModelUrl` to a path relative to the project root or a direct HTTP(S) URL to a plain `.ibs` file. Hosted URLs require a CLI release with hosted IBIS support.
 - `pattern="prbs7"` uses a pseudo-random bit sequence instead of alternating bits.
 - `aggressorPattern="0"` holds other modeled output pins, such as `RX`'s unused `Y`, low during the run.
 
