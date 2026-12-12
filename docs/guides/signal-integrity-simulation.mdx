@@ -78,9 +78,9 @@ export const experiment = `    <simulation.pcbtransientchannelsimulation
 
 A signal integrity simulation predicts how the voltage at a chip’s input changes as a signal travels along a PCB trace.
 
-Digital chips use low and high voltages to represent 0 and 1. When the voltage changes quickly, part of the signal can reflect back along the trace. These reflections can make the voltage fluctuate just as the receiving chip reads a bit.
+Digital chips use low and high voltages to represent 0 and 1. A signal can weaken as it travels, reflect back along the trace, or pick up interference from nearby traces (crosstalk). Each effect can make it harder for the receiver to tell a 0 from a 1.
 
-In this guide, you’ll simulate the same circuit with two different trace lengths. You’ll use **eye diagrams** to compare how much time the receiver has to distinguish a 0 from a 1.
+This guide focuses on trace length. You’ll simulate two layouts of the same circuit and compare their **eye diagrams** to see when the receiver can reliably read each bit.
 
 ## How to read an eye diagram
 
