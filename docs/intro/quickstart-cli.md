@@ -26,9 +26,11 @@ The steps below explain how to do this yourself and refine the result.
 
 You can install the tscircuit CLI by running `npm install -g tscircuit`. For a distribution with the runtime included, see the [standalone binary guide](../guides/running-tscircuit/standalone-binary.md).
 
-## Create a new Project
+## Create a new project
 
-First, create a new tscircuit project by running `tsci init`. This will create a new directory with all the necessary files to get started:
+In an empty folder, run `tsci init`. When prompted, confirm that you want to use
+the current directory and choose a package name. To accept the defaults, run
+`tsci init -y` instead. Edit `index.circuit.tsx` to change the starter circuit.
 
 <Terminal {...initTranscript} />
 
