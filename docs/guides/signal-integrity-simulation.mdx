@@ -76,11 +76,11 @@ export const experiment = `    <simulation.pcbtransientchannelsimulation
     />
 `
 
-You connected two chips with a copper trace. When one chip sends a 1, will the other chip read a 1?
+A signal integrity simulation predicts how the voltage at a chip’s input changes as a signal travels along a PCB trace.
 
-A **simulation** predicts what would happen on the board before you build it. Here you'll watch the voltage at the receiving pin as the sender transmits a series of 0s and 1s. Then you'll move the chips closer and repeat the test.
+Digital chips use low and high voltages to represent 0 and 1. When the voltage changes quickly, part of the signal can reflect back along the trace. These reflections can make the voltage fluctuate just as the receiving chip reads a bit.
 
-A digital signal takes time to change voltage. If it changes quickly enough, some of the signal can reflect back along the trace and make the voltage bounce. **Signal integrity** describes how well the signal survives that trip. This matters for fast edges on clock and data lines. You can usually skip this check for a simple LED or push button.
+In this guide, you’ll simulate the same circuit with two different trace lengths. You’ll use **eye diagrams** to compare how much time the receiver has to distinguish a 0 from a 1.
 
 ## How to read an eye diagram
 
