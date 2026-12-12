@@ -3,10 +3,6 @@ title: <analog.digitalstimulus />
 description: Declare binary traffic for an external PCB SPICE transient.
 ---
 
-:::note
-`tsci simulate` no longer accepts `spiceEngine="pcb_spice"`. For a routed PCB, use the [signal integrity guide](../guides/signal-integrity-simulation.mdx).
-:::
-
 `<analog.digitalstimulus />` declares binary traffic for an external
 [`<analog.transientsimulation />`](./analog-transientsimulation.mdx) using
 `spiceEngine="pcb_spice"`. It targets a physical pin with an IBIS model and an
