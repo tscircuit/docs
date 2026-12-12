@@ -39,9 +39,8 @@ ${simulate ? experiment : ""}  </board>
 
 export const modelSetup = `import { simulation } from "tscircuit"
 
-// Download https://www.ti.com/lit/zip/scem216c and save the .ibs file in models/.
 const inverterIbis = {
-  ibisModelUrl: "models/sn74lvc1g04.ibs",
+  ibisModelUrl: "https://www.ti.com/lit/zip/scem216c", // TI download (ZIP)
   ibisComponentName: "LVC1G04_DBV",
   ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
   ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
@@ -89,7 +88,7 @@ Each diagram overlays **126 bits**. One bit lasts 25 nanoseconds (ns). The part 
 
 For this example, imagine RX reads each bit **15 ns** after it starts. Follow the dashed line. If a trace lands in the yellow band, the chip might read either value.
 
-Both layouts use the same 200 mm × 20 mm board. The **Code** tab contains the complete simulation for each layout. **Run** opens the board without the local IBIS models. To reproduce the eye diagrams, [run the simulation locally](#set-up-a-local-project).
+Both layouts use the same 200 mm × 20 mm board. The **Code** tab shows each simulation with TI’s download URL. **Run** opens the board layout. To reproduce the eye diagrams, [download the model and use its local path](#set-up-a-local-project).
 
 ### 180 mm apart • Unreliable at 15 ns {#long-trace}
 
@@ -143,7 +142,11 @@ With a shorter trace, the voltage settles sooner. The double arrow shows the sep
 
 ## Connect a sender and a receiver
 
-Open **Code** in the [180 mm preview](#long-trace) and copy the entire example into `board.circuit.tsx` beside `package.json`. You can leave `index.tsx` alone.
+Open **Code** in the [180 mm preview](#long-trace) and copy the entire example into `board.circuit.tsx` beside `package.json`. The URL in `ibisModelUrl` points to TI’s ZIP archive. For `tsci simulate`, replace that line with the path to the extracted file.
+
+```tsx
+ibisModelUrl: "models/sn74lvc1g04.ibs",
+```
 
 Both chips are inverters. We're testing just the connection from the output (`Y`) of the sender (`TX`) to the input (`A`) of the receiver (`RX`). The simulation supplies the test bits directly at `TX.Y`. This is a test circuit with modeled power rails, not a complete board to manufacture.
 
