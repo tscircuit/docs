@@ -25,8 +25,8 @@ export const SignalReturn = () => (
       trace=".SIGNAL"
       ground="net.GND"
       current="5mA"
-      sourceImpedance="25ohm"
-      loadImpedance="100ohm"
+      sourceResistance="25ohm"
+      loadResistance="100ohm"
       returnSource=".U2 > .GND"
       returnSink=".U1 > .GND"
     />
@@ -44,8 +44,8 @@ export const SignalReturn = () => (
 | `current` | Required positive, in-phase peak current. Numbers are amperes, not RMS; unit strings such as `"5mA"` are accepted. |
 | `returnSource` | Required load-side ground port where positive return current enters the ground conductor. |
 | `returnSink` | Required driver-side ground port where positive return current leaves the ground conductor. |
-| `sourceImpedance` | Required positive real driver-port resistance. Numbers are ohms; strings such as `"25ohm"` are accepted. |
-| `loadImpedance` | Required positive real receiver-port resistance. Complex impedances are unsupported. |
+| `sourceResistance` | Required positive driver-port resistance. Numbers are ohms; strings such as `"25ohm"` are accepted. |
+| `loadResistance` | Required positive receiver-port resistance in ohms. |
 | `trace` | Optional trace selector to disambiguate routes. May be omitted when exactly one complete routed trace connects the signal ports. |
 | `returnSourceLayer` | Contact layer when the load-side ground port spans multiple copper layers. |
 | `returnSinkLayer` | Contact layer when the driver-side ground port spans multiple copper layers. |
