@@ -124,7 +124,14 @@ With a shorter trace, the voltage settles sooner. The double arrow shows the sep
 
 1. [Install the tscircuit CLI](../intro/installation.md) and open a terminal in your project folder. For a new project, run [`tsci init`](../command-line/tsci-init.md) in an empty folder. This guide uses `tscircuit` 0.0.3341 with `@tscircuit/cli` 0.1.2505. If you have an older installation, update both the global command and the project with `bun install -g tscircuit@latest` and `bun add tscircuit@latest`.
 2. Install [ngspice](https://ngspice.sourceforge.io/download.html), the program that calculates voltages. Use `brew install ngspice` on macOS or `sudo apt install ngspice` on Ubuntu. Check that `ngspice --version` works in the same terminal.
-3. Download [TI's SN74LVC1G04 models](https://www.ti.com/lit/zip/scem216c) and unzip them. An **IBIS model** is a text file from the chip maker describing how its pins send and receive signals. Create a `models` folder beside `package.json` and copy `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` into it.
+3. Download [TI's SN74LVC1G04 IBIS model](https://www.ti.com/lit/zip/scem216c). An **IBIS model** describes how a chip's pins send and receive signals. Run these commands from your project folder on macOS or Linux to download the ZIP and extract the model.
+
+   ```bash
+   curl -fsSL https://www.ti.com/lit/zip/scem216c -o scem216c.zip &&
+     unzip -n -j scem216c.zip 'SN74LVC1G04_IBIS/sn74lvc1g04.ibs' -d models
+   ```
+
+   If you unzip it manually, create a `models` folder beside `package.json` and copy `sn74lvc1g04.ibs` into it. Both chips use this one file.
 
 ## Connect a sender and a receiver
 
@@ -216,7 +223,7 @@ The results folder includes copies of the IBIS files. Check the chip maker's ter
 | Error | Fix |
 | --- | --- |
 | `ngspice` not found | Install ngspice and check `ngspice --version` works in the same terminal. |
-| IBIS file not found | Check `ibisModelUrl` points at the unzipped `.ibs` file, relative to the project root. Use a local file, not a hosted URL. |
+| IBIS file not found or `Expected a safe project-relative file path` | `tsci simulate` reads local files. Set `ibisModelUrl` to `models/sn74lvc1g04.ibs` after extracting the ZIP. |
 | Board needs a stackup | Add `fabricatorPreset` to `<board>`. |
 | `Aggressors ... need a declared state` | Add `aggressorPattern="0"`. |
 | `no actual reference pour` | Add a ground `<copperpour>` on another layer under the trace. |
