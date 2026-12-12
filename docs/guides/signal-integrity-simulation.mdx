@@ -131,7 +131,14 @@ With a shorter trace, the voltage settles sooner. The double arrow shows the sep
      unzip -n -j scem216c.zip 'SN74LVC1G04_IBIS/sn74lvc1g04.ibs' -d models
    ```
 
-   If you unzip it manually, create a `models` folder beside `package.json` and copy `sn74lvc1g04.ibs` into it. Both chips use this one file.
+   On the first run, `unzip` shows where it saved the model.
+
+   ```text
+   Archive:  scem216c.zip
+     inflating: models/sn74lvc1g04.ibs
+   ```
+
+   Both chips use this file. If you unzip it manually, create a `models` folder beside `package.json` and copy `sn74lvc1g04.ibs` into it.
 
 ## Connect a sender and a receiver
 
@@ -164,7 +171,10 @@ Simulate DATA_TEST (1 probes)
 Simulation results written to /path/to/my-board/first-run
 ```
 
-A **probe** records voltage at a pin over time. Open `first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/capture.json`. The folder uses a generated ID even though the terminal shows `DATA_TEST`.
+Open `first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/`. The folder uses a generated ID even though the terminal shows `DATA_TEST`.
+
+- `vendor-sources.json` lists the models used in the simulation. Look for `models/sn74lvc1g04.ibs` in both entries, one for TX and one for RX.
+- `capture.json` contains the voltage readings from the **probe**, the point where the simulator measures the signal at RX.
 
 Each entry in `timestampsSeconds` pairs with a voltage in `probes[0].voltageLevels`. Run this with [Bun](https://bun.sh/) from your project folder. It estimates the voltage at 15 ns into each bit using the two nearest samples on either side, then counts readings in the yellow band.
 
