@@ -19,13 +19,19 @@ Each diagram overlays **126 bits**. One bit lasts 25 nanoseconds (ns). The part 
 
 For this example, imagine RX reads each bit **15 ns** after it starts. Follow the dashed line. If a trace lands in the yellow band, the chip might read either value.
 
+Both layouts use the same 200 mm × 20 mm board. Look at how far the signal travels from the sender (TX) to the receiver (RX), then compare the eye diagrams below each board.
+
 ### 180 mm apart • Unreliable at 15 ns
+
+![TX and RX sit near opposite ends of the PCB. The red traces run almost the full length of the board.](./signal-integrity-long-pcb.svg)
 
 ![Eye diagram of 126 bits with the chips 180 mm apart. An arrow points to a dip to 1.60 V inside the uncertain band at 15 ns.](./signal-integrity.svg)
 
 The voltage shoots past 3.3 V (**overshoot**) and bounces (**ringing**). The arrow points to a dip where a high signal falls back into the yellow band. At our chosen read time, **31 of 126** samples fall in that band. That counts uncertain readings, not confirmed bit errors.
 
 ### 10 mm apart • Clear at 15 ns
+
+![TX and RX sit side by side in the middle of the same PCB, with short red traces between them.](./signal-integrity-short-pcb.svg)
 
 ![Eye diagram of 126 bits with the chips 10 mm apart. A double arrow marks the open eye between low and high. At 15 ns the high signal is near 3.3 V.](./signal-integrity-short.svg)
 
