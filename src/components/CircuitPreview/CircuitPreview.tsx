@@ -128,6 +128,7 @@ const TryInEditorLink = ({ href }: { href: string }) => (
 
 export default function CircuitPreview({
   code,
+  codeTabSource,
   circuitJson,
   pcbImageUrl,
   schematicImageUrl,
@@ -169,6 +170,8 @@ export default function CircuitPreview({
   wrapCode = true,
 }: {
   code?: string
+  /** Complete local example to display and copy when the preview runs a subset. */
+  codeTabSource?: string
   /** Precompiled preview data for APIs newer than the hosted evaluator. */
   circuitJson?: Record<string, unknown>[]
   pcbImageUrl?: string
@@ -472,7 +475,8 @@ export default function CircuitPreview({
   const showSimulationSelector =
     showSimulationGraph && simulationExperimentNames.length > 1
 
-  const currentCode = normalizedFsMap?.[currentFile] ?? normalizedCode
+  const currentCode =
+    codeTabSource ?? normalizedFsMap?.[currentFile] ?? normalizedCode
   const [formattedCode, setFormattedCode] = useState<{
     source: string
     filename: string
@@ -480,6 +484,7 @@ export default function CircuitPreview({
   }>()
 
   useEffect(() => {
+    if (codeTabSource !== undefined) return
     let cancelled = false
     // Load the formatter separately so it does not block the initial preview.
     import("./format-preview-code")
@@ -495,9 +500,10 @@ export default function CircuitPreview({
     return () => {
       cancelled = true
     }
-  }, [currentCode, currentFile])
+  }, [currentCode, currentFile, codeTabSource])
 
   const displayCode =
+    codeTabSource === undefined &&
     formattedCode?.source === currentCode &&
     formattedCode.filename === currentFile
       ? formattedCode.code
