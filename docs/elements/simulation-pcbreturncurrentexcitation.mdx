@@ -44,8 +44,8 @@ export const SignalReturn = () => (
 | `current` | Required positive, in-phase peak current. Numbers are amperes, not RMS; unit strings such as `"5mA"` are accepted. |
 | `returnSource` | Required load-side ground port where positive return current enters the ground conductor. |
 | `returnSink` | Required driver-side ground port where positive return current leaves the ground conductor. |
-| `sourceResistance` | Required driver-port resistance. Numbers are ohms; strings such as `"25ohm"` are accepted. |
-| `loadResistance` | Required receiver-port resistance in ohms. |
+| `sourceResistance` | Required positive driver-port resistance. Numbers are ohms; strings such as `"25ohm"` are accepted. |
+| `loadResistance` | Required positive receiver-port resistance in ohms. |
 | `trace` | Optional trace selector to disambiguate routes. May be omitted when exactly one complete routed trace connects the signal ports. |
 | `returnSourceLayer` | Contact layer when the load-side ground port spans multiple copper layers. |
 | `returnSinkLayer` | Contact layer when the driver-side ground port spans multiple copper layers. |
