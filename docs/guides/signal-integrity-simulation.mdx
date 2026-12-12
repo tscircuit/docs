@@ -5,65 +5,9 @@ description: Simulate a digital signal, read the voltage at the receiving pin, a
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
-You connected two chips with a copper trace. When one chip sends a 1, will the other chip read a 1?
+import CodeBlock from "@theme/CodeBlock"
 
-A **simulation** predicts what would happen on the board before you build it. Here you'll watch the voltage at the receiving pin as the sender transmits a series of 0s and 1s. Then you'll move the chips closer and repeat the test.
-
-A digital signal takes time to change voltage. If it changes quickly enough, some of the signal can reflect back along the trace and make the voltage bounce. **Signal integrity** describes how well the signal survives that trip. This matters for fast edges on clock and data lines. You can usually skip this check for a simple LED or push button.
-
-## How to read an eye diagram
-
-Imagine drawing the voltage for each bit on a transparent sheet, then stacking the sheets so each bit starts at the same time. The gap between the high and low lines looks like an eye. A wide opening gives the receiver more time to tell a 1 from a 0.
-
-Each diagram overlays **126 bits**. One bit lasts 25 nanoseconds (ns). The part from 0 to 25 ns shows the bit we're reading. The lines on either side show part of the previous and next bits. The vertical axis shows voltage at RX.
-
-For this example, imagine RX reads each bit **15 ns** after it starts. Follow the dashed line. If a trace lands in the yellow band, the chip might read either value.
-
-Both layouts use the same 200 mm × 20 mm board. Look at how far the signal travels from the sender (TX) to the receiver (RX), then compare the eye diagrams below each board.
-
-### 180 mm apart • Unreliable at 15 ns
-
-![TX and RX sit near opposite ends of the PCB. The red traces run almost the full length of the board.](./signal-integrity-long-pcb.svg)
-
-![Eye diagram of 126 bits with the chips 180 mm apart. An arrow points to a dip to 1.60 V inside the uncertain band at 15 ns.](./signal-integrity.svg)
-
-The voltage shoots past 3.3 V (**overshoot**) and bounces (**ringing**). The arrow points to a dip where a high signal falls back into the yellow band. At our chosen read time, **31 of 126** samples fall in that band. That counts uncertain readings, not confirmed bit errors.
-
-### 10 mm apart • Clear at 15 ns
-
-![TX and RX sit side by side in the middle of the same PCB, with short red traces between them.](./signal-integrity-short-pcb.svg)
-
-![Eye diagram of 126 bits with the chips 10 mm apart. A double arrow marks the open eye between low and high. At 15 ns the high signal is near 3.3 V.](./signal-integrity-short.svg)
-
-With a shorter trace, the voltage settles sooner. The double arrow shows the separation between 0 and 1. At the same read time, **none of the 126** samples fall in the yellow band.
-
-## Set up a local project
-
-1. [Install the tscircuit CLI](../intro/installation.md) and open a terminal in your project folder. For a new project, run [`tsci init`](../command-line/tsci-init.md) in an empty folder. This guide uses `tscircuit` 0.0.3341 with `@tscircuit/cli` 0.1.2505. If you have an older installation, update both the global command and the project with `bun install -g tscircuit@latest` and `bun add tscircuit@latest`.
-2. Install [ngspice](https://ngspice.sourceforge.io/download.html), the program that calculates voltages. Use `brew install ngspice` on macOS or `sudo apt install ngspice` on Ubuntu. Check that `ngspice --version` works in the same terminal.
-3. Download [TI's SN74LVC1G04 models](https://www.ti.com/lit/zip/scem216c) and unzip them. An **IBIS model** is a text file from the chip maker describing how its pins send and receive signals. Create a `models` folder beside `package.json` and copy `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` into it.
-
-## Connect a sender and a receiver
-
-Save the code below as `board.circuit.tsx` beside `package.json`. You can leave your existing `index.tsx` alone. The preview shows the layout. You'll run the simulation in your terminal.
-
-Both chips are inverters. We're testing just the connection from the output (`Y`) of the sender (`TX`) to the input (`A`) of the receiver (`RX`). The simulation supplies the test bits directly at `TX.Y`. This is a test circuit with modeled power rails, not a complete board to manufacture.
-
-<CircuitPreview
-  defaultView="pcb"
-  hideSchematicTab
-  verticalStack
-  code={`
-import { simulation } from "tscircuit"
-
-const inverterIbis = {
-  ibisModelUrl: "models/sn74lvc1g04.ibs",
-  ibisComponentName: "LVC1G04_DBV",
-  ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
-  ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
-}
-
-const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
+export const boardCode = (spacing, simulate = false) => `${simulate ? modelSetup : ""}const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
 
 export default () => (
   <board
@@ -76,25 +20,41 @@ export default () => (
       name="TX"
       manufacturerPartNumber="SN74LVC1G04DBV"
       footprint="sot23_5"
-      pcbX={-90}
+      pcbX={${-spacing / 2}}
       pinLabels={pins}
     />
     <chip
       name="RX"
       manufacturerPartNumber="SN74LVC1G04DBV"
       footprint="sot23_5"
-      pcbX={90}
+      pcbX={${spacing / 2}}
       pinLabels={pins}
     />
-    <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
-    <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
-    <trace from=".TX > .VCC" to="net.VCC" />
+${simulate ? models : ""}    <trace from=".TX > .VCC" to="net.VCC" />
     <trace from=".TX > .GND" to="net.GND" />
     <trace from=".RX > .VCC" to="net.VCC" />
     <trace from=".RX > .GND" to="net.GND" />
     <trace from=".TX > .Y" to=".RX > .A" />
     <copperpour connectsTo="net.GND" layer="bottom" unbroken />
-    <simulation.pcbtransientchannelsimulation
+${simulate ? experiment : ""}  </board>
+)`
+
+export const modelSetup = `import { simulation } from "tscircuit"
+
+const inverterIbis = {
+  ibisModelUrl: "models/sn74lvc1g04.ibs",
+  ibisComponentName: "LVC1G04_DBV",
+  ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
+  ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
+}
+
+`
+
+export const models = `    <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
+    <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
+`
+
+export const experiment = `    <simulation.pcbtransientchannelsimulation
       name="DATA_TEST"
       bitRate="40Mbps"
       duration="128UI"
@@ -114,10 +74,65 @@ export default () => (
       startTime="1UI"
       endTime="127UI"
     />
-  </board>
-)
-`}
+`
+
+You connected two chips with a copper trace. When one chip sends a 1, will the other chip read a 1?
+
+A **simulation** predicts what would happen on the board before you build it. Here you'll watch the voltage at the receiving pin as the sender transmits a series of 0s and 1s. Then you'll move the chips closer and repeat the test.
+
+A digital signal takes time to change voltage. If it changes quickly enough, some of the signal can reflect back along the trace and make the voltage bounce. **Signal integrity** describes how well the signal survives that trip. This matters for fast edges on clock and data lines. You can usually skip this check for a simple LED or push button.
+
+## How to read an eye diagram
+
+Imagine drawing the voltage for each bit on a transparent sheet, then stacking the sheets so each bit starts at the same time. The gap between the high and low lines looks like an eye. A wide opening gives the receiver more time to tell a 1 from a 0.
+
+Each diagram overlays **126 bits**. One bit lasts 25 nanoseconds (ns). The part from 0 to 25 ns shows the bit we're reading. The lines on either side show part of the previous and next bits. The vertical axis shows voltage at RX.
+
+For this example, imagine RX reads each bit **15 ns** after it starts. Follow the dashed line. If a trace lands in the yellow band, the chip might read either value.
+
+Both layouts use the same 200 mm × 20 mm board. Select **Run** to explore either layout without installing the chip models. Look at how far the signal travels from the sender (TX) to the receiver (RX), then compare the eye diagrams below each board.
+
+### 180 mm apart • Unreliable at 15 ns
+
+<CircuitPreview
+  code={boardCode(180)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
+  showRunFrame
 />
+
+![Eye diagram of 126 bits with the chips 180 mm apart. An arrow points to a dip to 1.60 V inside the uncertain band at 15 ns.](./signal-integrity.svg)
+
+The voltage shoots past 3.3 V (**overshoot**) and bounces (**ringing**). The arrow points to a dip where a high signal falls back into the yellow band. At our chosen read time, **31 of 126** samples fall in that band. That counts uncertain readings, not confirmed bit errors.
+
+### 10 mm apart • Clear at 15 ns
+
+<CircuitPreview
+  code={boardCode(10)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
+  showRunFrame
+/>
+
+![Eye diagram of 126 bits with the chips 10 mm apart. A double arrow marks the open eye between low and high. At 15 ns the high signal is near 3.3 V.](./signal-integrity-short.svg)
+
+With a shorter trace, the voltage settles sooner. The double arrow shows the separation between 0 and 1. At the same read time, **none of the 126** samples fall in the yellow band.
+
+## Set up a local project
+
+1. [Install the tscircuit CLI](../intro/installation.md) and open a terminal in your project folder. For a new project, run [`tsci init`](../command-line/tsci-init.md) in an empty folder. This guide uses `tscircuit` 0.0.3341 with `@tscircuit/cli` 0.1.2505. If you have an older installation, update both the global command and the project with `bun install -g tscircuit@latest` and `bun add tscircuit@latest`.
+2. Install [ngspice](https://ngspice.sourceforge.io/download.html), the program that calculates voltages. Use `brew install ngspice` on macOS or `sudo apt install ngspice` on Ubuntu. Check that `ngspice --version` works in the same terminal.
+3. Download [TI's SN74LVC1G04 models](https://www.ti.com/lit/zip/scem216c) and unzip them. An **IBIS model** is a text file from the chip maker describing how its pins send and receive signals. Create a `models` folder beside `package.json` and copy `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` into it.
+
+## Connect a sender and a receiver
+
+Save the complete example below as `board.circuit.tsx` beside `package.json`. It adds the chip models and simulation settings to the 180 mm layout. You can leave `index.tsx` alone.
+
+Both chips are inverters. We're testing just the connection from the output (`Y`) of the sender (`TX`) to the input (`A`) of the receiver (`RX`). The simulation supplies the test bits directly at `TX.Y`. This is a test circuit with modeled power rails, not a complete board to manufacture.
+
+<CodeBlock language="tsx" title="board.circuit.tsx">{boardCode(180, true)}</CodeBlock>
 
 Three parts of the example determine what gets tested.
 
