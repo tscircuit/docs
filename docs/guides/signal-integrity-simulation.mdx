@@ -1,0 +1,243 @@
+---
+title: Signal Integrity Simulation
+description: Simulate a digital signal, read the voltage at the receiving pin, and see how moving two chips closer changes the result.
+---
+
+import CircuitPreview from "@site/src/components/CircuitPreview"
+
+export const boardCode = (spacing, simulate = false) => `${simulate ? modelSetup : ""}const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
+
+export default () => (
+  <board
+    width="200mm"
+    height="20mm"
+    layers={2}
+    fabricatorPreset="jlcpcb_standard"
+  >
+    <chip
+      name="TX"
+      manufacturerPartNumber="SN74LVC1G04DBV"
+      footprint="sot23_5"
+      pcbX={${-spacing / 2}}
+      pinLabels={pins}
+    />
+    <chip
+      name="RX"
+      manufacturerPartNumber="SN74LVC1G04DBV"
+      footprint="sot23_5"
+      pcbX={${spacing / 2}}
+      pinLabels={pins}
+    />
+${simulate ? models : ""}    <trace from=".TX > .VCC" to="net.VCC" />
+    <trace from=".TX > .GND" to="net.GND" />
+    <trace from=".RX > .VCC" to="net.VCC" />
+    <trace from=".RX > .GND" to="net.GND" />
+    <trace from=".TX > .Y" to=".RX > .A" />
+    <copperpour connectsTo="net.GND" layer="bottom" unbroken />
+${simulate ? experiment : ""}  </board>
+)`
+
+export const modelSetup = `import { simulation } from "tscircuit"
+
+const inverterIbis = {
+  ibisModelUrl: "https://www.ti.com/lit/zip/scem216c", // TI download (ZIP)
+  ibisComponentName: "LVC1G04_DBV",
+  ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
+  ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
+}
+
+`
+
+export const models = `    <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
+    <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
+`
+
+export const experiment = `    <simulation.pcbtransientchannelsimulation
+      name="DATA_TEST"
+      bitRate="40Mbps"
+      duration="128UI"
+      aggressorPattern="0"
+    >
+      <simulation.pcbdriverreceiverchannel
+        name="DATA"
+        driverRef=".TX > .Y"
+        receiverRef=".RX > .A"
+        pattern="prbs7"
+      />
+    </simulation.pcbtransientchannelsimulation>
+    <simulation.eyediagram
+      name="DATA_EYE"
+      simulationRef="DATA_TEST"
+      channelRef={["DATA"]}
+      startTime="1UI"
+      endTime="127UI"
+    />
+`
+
+A signal integrity simulation predicts how the voltage at a chip’s input changes as a signal travels along a PCB trace.
+
+Digital chips use low and high voltages to represent 0 and 1. A signal can weaken as it travels, reflect back along the trace, or pick up interference from nearby traces (crosstalk). Each effect can make it harder for the receiver to tell a 0 from a 1.
+
+This guide focuses on trace length. You’ll simulate two layouts of the same circuit and compare their **eye diagrams** to see when the receiver can reliably read each bit.
+
+## How to read an eye diagram
+
+Imagine drawing the voltage for each bit on a transparent sheet, then stacking the sheets so each bit starts at the same time. The gap between the high and low lines looks like an eye. A wide opening gives the receiver more time to tell a 1 from a 0.
+
+Each diagram overlays **126 bits**. One bit lasts 25 nanoseconds (ns). The part from 0 to 25 ns shows the bit we're reading. The lines on either side show part of the previous and next bits. The vertical axis shows voltage at RX.
+
+For this example, imagine RX reads each bit **15 ns** after it starts. Follow the dashed line. If a trace lands in the yellow band, the chip might read either value.
+
+Both layouts use the same 200 mm × 20 mm board. The **Code** tab shows each simulation with TI’s download URL. **Run** opens the board layout. To reproduce the eye diagrams, [download the model and use its local path](#set-up-a-local-project).
+
+### 180 mm apart • Unreliable at 15 ns {#long-trace}
+
+<CircuitPreview
+  code={boardCode(180)}
+  codeTabSource={boardCode(180, true)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
+  showRunFrame
+/>
+
+![Eye diagram of 126 bits with the chips 180 mm apart. An arrow points to a dip to 1.60 V inside the uncertain band at 15 ns.](./signal-integrity.svg)
+
+The voltage shoots past 3.3 V (**overshoot**) and bounces (**ringing**). The arrow points to a dip where a high signal falls back into the yellow band. At our chosen read time, **31 of 126** samples fall in that band. That counts uncertain readings, not confirmed bit errors.
+
+### 10 mm apart • Clear at 15 ns
+
+<CircuitPreview
+  code={boardCode(10)}
+  codeTabSource={boardCode(10, true)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
+  showRunFrame
+/>
+
+![Eye diagram of 126 bits with the chips 10 mm apart. A double arrow marks the open eye between low and high. At 15 ns the high signal is near 3.3 V.](./signal-integrity-short.svg)
+
+With a shorter trace, the voltage settles sooner. The double arrow shows the separation between 0 and 1. At the same read time, **none of the 126** samples fall in the yellow band.
+
+## Set up a local project
+
+1. [Install the tscircuit CLI](../intro/installation.md) and open a terminal in your project folder. For a new project, run [`tsci init`](../command-line/tsci-init.md) in an empty folder. This guide uses `tscircuit` 0.0.3341 with `@tscircuit/cli` 0.1.2505. If you have an older installation, update both the global command and the project with `bun install -g tscircuit@latest` and `bun add tscircuit@latest`.
+2. Install [ngspice](https://ngspice.sourceforge.io/download.html), the program that calculates voltages. Use `brew install ngspice` on macOS or `sudo apt install ngspice` on Ubuntu. Check that `ngspice --version` works in the same terminal.
+3. Download [TI's SN74LVC1G04 IBIS model](https://www.ti.com/lit/zip/scem216c). An **IBIS model** describes how a chip's pins send and receive signals. Run these commands from your project folder on macOS or Linux to download the ZIP and extract the model.
+
+   ```bash
+   curl -fsSL https://www.ti.com/lit/zip/scem216c -o scem216c.zip &&
+     unzip -n -j scem216c.zip 'SN74LVC1G04_IBIS/sn74lvc1g04.ibs' -d models
+   ```
+
+   On the first run, `unzip` shows where it saved the model.
+
+   ```text
+   Archive:  scem216c.zip
+     inflating: models/sn74lvc1g04.ibs
+   ```
+
+   Both chips use this file. If you unzip it manually, create a `models` folder beside `package.json` and copy `sn74lvc1g04.ibs` into it.
+
+## Connect a sender and a receiver
+
+Open **Code** in the [180 mm preview](#long-trace) and copy the entire example into `board.circuit.tsx` beside `package.json`. The URL in `ibisModelUrl` points to TI’s ZIP archive. For `tsci simulate`, replace that line with the path to the extracted file.
+
+```tsx
+ibisModelUrl: "models/sn74lvc1g04.ibs",
+```
+
+Both chips are inverters. We're testing just the connection from the output (`Y`) of the sender (`TX`) to the input (`A`) of the receiver (`RX`). The simulation supplies the test bits directly at `TX.Y`. This is a test circuit with modeled power rails, not a complete board to manufacture.
+
+Three parts of the example determine what gets tested.
+
+- **Board.** `fabricatorPreset` describes the layers and spacing inside the board (the *stackup*). The bottom layer has a sheet of grounded copper so current can flow back under the signal trace. Start with one unbranched trace over continuous ground.
+- **Pins.** The two `simulation.ibismodel` elements attach the same 3.3 V pin models to both chips. `driverRef` selects the sending pin and `receiverRef` selects where to measure voltage.
+- **Bits.** `pattern="prbs7"` sends a repeatable mix of 0s and 1s. At 40 million bits per second, one bit takes 25 ns. This is one unit interval (UI). `aggressorPattern="0"` holds other modeled outputs low, including the unused output on RX.
+
+Why record 128 bits? We use the middle 126 so even the first and last bits in the diagram have a neighbor on each side. The `simulation.eyediagram` element selects that interval, from 1 UI to 127 UI. The CLI saves voltage samples. We made the diagrams above by aligning those samples at the start of each bit.
+
+## Run the first layout
+
+From the project folder, run the following command. Let tscircuit create the results folder.
+
+```bash
+tsci simulate board.circuit.tsx --output first-run
+```
+
+tscircuit routes the board and runs ngspice. Look for these lines near the end of the output.
+
+```text
+Simulate DATA_TEST (1 probes)
+Simulation results written to /path/to/my-board/first-run
+```
+
+Open `first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/`. The folder uses a generated ID even though the terminal shows `DATA_TEST`.
+
+- `vendor-sources.json` lists the models used in the simulation. Look for `models/sn74lvc1g04.ibs` in both entries, one for TX and one for RX.
+- `capture.json` contains the voltage readings from the **probe**, the point where the simulator measures the signal at RX.
+
+Each entry in `timestampsSeconds` pairs with a voltage in `probes[0].voltageLevels`. Run this with [Bun](https://bun.sh/) from your project folder. It estimates the voltage at 15 ns into each bit using the two nearest samples on either side, then counts readings in the yellow band.
+
+```bash
+bun -e 'const c = await Bun.file("first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/capture.json").json()
+const t = c.timestampsSeconds
+const v = c.probes[0].voltageLevels
+let uncertain = 0, i = 1
+for (let bit = 1; bit <= 126; bit++) {
+  const time = (bit * 25 + 15) * 1e-9
+  while (t[i] < time) i++
+  const fraction = (time - t[i-1]) / (t[i] - t[i-1])
+  const volts = v[i-1] + fraction * (v[i] - v[i-1])
+  if (volts > 0.8 && volts < 2) uncertain++
+}
+console.log(uncertain, "of 126 samples in the uncertain range")'
+```
+
+Our first run printed `31 of 126 samples in the uncertain range`. Your results may vary with routing and software versions.
+
+## Would RX read a 1?
+
+Open the `.ibs` file and search for `[Model]     LVC1G04_IN_33`. The two input limits explain the shaded band in the graph.
+
+| Voltage when RX reads the bit | Meaning for this input |
+| --- | --- |
+| At or below 0.8 V (`Vinl`) | Low (0) |
+| Between 0.8 V and 2.0 V | Neither value is guaranteed |
+| At or above 2.0 V (`Vinh`) | High (1) |
+
+Passing through the band while switching is normal. What matters is where the voltage is when RX reads the bit. At 1.60 V, this input has no guaranteed reading. At 3.3 V, it reads a 1. We chose 15 ns to illustrate the difference. Use the actual timing of your circuit when testing your board.
+
+The 2.0 V threshold tells you when a high is recognized. It says nothing about how high the voltage may safely go. Check the [chip datasheet](https://www.ti.com/product/SN74LVC1G04) for input voltage and timing limits. A completed simulation alone doesn't qualify a board for production.
+
+## Shorten the trace and compare
+
+Change TX's `pcbX={-90}` to `pcbX={-5}` and RX's `pcbX={90}` to `pcbX={5}`. Leave the other settings alone.
+
+```bash
+tsci simulate board.circuit.tsx --output short-run
+```
+
+Repeat the count with `short-run` in place of `first-run`. We got `0 of 126 samples in the uncertain range`. Only the chip positions changed.
+
+## Try another signal
+
+- Change `15` in the calculation to `10` to sample earlier. You can reuse both captures without rerunning the simulator.
+- For a different chip, find the manufacturer's IBIS file for your package. Match `ibisComponentName` to its `[Component]` entry. In the `[Pin]` table, look up the physical pins. Here pin 2 maps to `A` and pin 4 to `Y` in `ibisPinNameToPortLabel`. Use `ibisPinNameToModelName` to pick the input and output models for your supply voltage.
+
+:::tip
+The results folder includes copies of the IBIS files. Check the chip maker's terms before sharing it.
+:::
+
+## Troubleshooting
+
+| Error | Fix |
+| --- | --- |
+| `ngspice` not found | Install ngspice and check `ngspice --version` works in the same terminal. |
+| IBIS file not found or `Expected a safe project-relative file path` | `tsci simulate` reads local files. Set `ibisModelUrl` to `models/sn74lvc1g04.ibs` after extracting the ZIP. |
+| Board needs a stackup | Add `fabricatorPreset` to `<board>`. |
+| `Aggressors ... need a declared state` | Add `aggressorPattern="0"`. |
+| `no actual reference pour` | Add a ground `<copperpour>` on another layer under the trace. |
+| Branched routes are not supported yet | Test point-to-point signals only. |
+| `Use a fresh output directory` | Pick a new `--output` folder for each run. |
