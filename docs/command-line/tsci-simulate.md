@@ -3,13 +3,7 @@ title: tsci simulate
 description: Run circuit simulations from the command line
 ---
 
-Choose the simulation that answers your question.
-
-| Question | Command | Result |
-| --- | --- | --- |
-| How does a circuit behave over time? | `tsci simulate <file>` with an [analog SPICE experiment](../guides/spice-simulation/introduction.mdx) | A table in the terminal |
-| What voltage reaches a chip after traveling along a PCB trace? | `tsci simulate <file>` with a [PCB channel simulation](../guides/signal-integrity-simulation.mdx) | A folder with voltage samples |
-| Where does current flow back through the board? | `tsci simulate return-current <file>` | A return-current simulation using Palace |
+`tsci simulate <file>` runs the simulation defined in your file. It prints a table for [analog SPICE experiments](../guides/spice-simulation/introduction.mdx) or saves voltage samples for [signal integrity simulations](../guides/signal-integrity-simulation.mdx).
 
 ## Usage
 
@@ -35,16 +29,6 @@ tsci simulate board.circuit.tsx --output first-run
 Each `<simulation.pcbtransientchannelsimulation>` writes a `channelSimulations/<id>/capture.json` file inside the results folder. Without `--output`, the CLI creates a timestamped folder under `.tscircuit/`. Analog experiments reject `--output`.
 
 Keep analog experiments and PCB channel simulations in separate input files. If an older design uses `spiceEngine="pcb_spice"`, migrate to `<simulation.pcbtransientchannelsimulation>` and regenerate any saved Circuit JSON.
-
-## PCB return current
-
-Pass a TSX or Circuit JSON file that declares a [return-current experiment](../elements/simulation-pcbreturncurrentsimulation.mdx).
-
-```bash
-tsci simulate return-current board.circuit.tsx --frequency-hz 1000000
-```
-
-Run `tsci simulate return-current --help` for solver and output options.
 
 ## Analog SPICE example
 
@@ -73,3 +57,13 @@ Index  time         v(n1)          v(n2)          v(vp_in1)      i(vsimulation_v
 4      1.600000e-5  1.005307e-2    1.005307e-2    2.010614e-2    -2.807686e-14                  
 5      3.200000e-5  2.010598e-2    2.010598e-2    4.021195e-2    -5.737260e-14                  
 ```
+
+## PCB return current
+
+Pass a TSX or Circuit JSON file that declares a [return-current experiment](../elements/simulation-pcbreturncurrentsimulation.mdx).
+
+```bash
+tsci simulate return-current board.circuit.tsx --frequency-hz 1000000
+```
+
+Run `tsci simulate return-current --help` for solver and output options.
