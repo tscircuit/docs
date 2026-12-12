@@ -7,20 +7,29 @@ import CircuitPreview from "@site/src/components/CircuitPreview"
 
 You connected two chips with a copper trace. When one chip sends a 1, will the other chip read a 1?
 
-A **simulation** predicts what would happen on the board before you build it. Here you'll watch the voltage at the receiving pin as the sender switches from 0 to 1. Then you'll move the chips closer and repeat the test.
+A **simulation** predicts what would happen on the board before you build it. Here you'll watch the voltage at the receiving pin as the sender transmits a series of 0s and 1s. Then you'll move the chips closer and repeat the test.
 
 A digital signal takes time to change voltage. If it changes quickly enough, some of the signal can reflect back along the trace and make the voltage bounce. **Signal integrity** describes how well the signal survives that trip. This matters for fast edges on clock and data lines. You can usually skip this check for a simple LED or push button.
 
-## What you'll see
+## How to read an eye diagram
 
-![Simulated RX voltage from 45 to 85 ns. With the chips 30 mm apart the voltage peaks at 4.88 V. At 10 mm it peaks at 3.50 V. Both settle near 3.3 V.](./signal-integrity.svg)
+Imagine drawing the voltage for each bit on a transparent sheet, then stacking the sheets so each bit starts at the same time. The gap between the high and low lines looks like an eye. A wide opening gives the receiver more time to tell a 1 from a 0.
 
-Read the graph from left to right. Time is in nanoseconds (billionths of a second). The height of each line is the voltage at the receiving pin. Each line shows a different layout of the same circuit.
+Each diagram overlays **126 bits**. One bit lasts 25 nanoseconds (ns). The part from 0 to 25 ns shows the bit we're reading. The lines on either side show part of the previous and next bits. The vertical axis shows voltage at RX.
 
-- **Blue, 30 mm apart.** The voltage shoots past its target of 3.3 V to about 4.88 V (**overshoot**), then bounces up and down (**ringing**).
-- **Orange, 10 mm apart.** The peak falls to about 3.50 V and the voltage settles sooner.
+For this example, imagine RX reads each bit **15 ns** after it starts. Follow the dashed line. If a trace lands in the yellow band, the chip might read either value.
 
-These are simulated results for this example. Let's reproduce them.
+### 180 mm apart • Unreliable at 15 ns
+
+![Eye diagram of 126 bits with the chips 180 mm apart. An arrow points to a dip to 1.60 V inside the uncertain band at 15 ns.](./signal-integrity.svg)
+
+The voltage shoots past 3.3 V (**overshoot**) and bounces (**ringing**). The arrow points to a dip where a high signal falls back into the yellow band. At our chosen read time, **31 of 126** samples fall in that band. That counts uncertain readings, not confirmed bit errors.
+
+### 10 mm apart • Clear at 15 ns
+
+![Eye diagram of 126 bits with the chips 10 mm apart. A double arrow marks the open eye between low and high. At 15 ns the high signal is near 3.3 V.](./signal-integrity-short.svg)
+
+With a shorter trace, the voltage settles sooner. The double arrow shows the separation between 0 and 1. At the same read time, **none of the 126** samples fall in the yellow band.
 
 ## Set up a local project
 
@@ -52,7 +61,7 @@ const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
 
 export default () => (
   <board
-    width="40mm"
+    width="200mm"
     height="20mm"
     layers={2}
     fabricatorPreset="jlcpcb_standard"
@@ -61,14 +70,14 @@ export default () => (
       name="TX"
       manufacturerPartNumber="SN74LVC1G04DBV"
       footprint="sot23_5"
-      pcbX={-15}
+      pcbX={-90}
       pinLabels={pins}
     />
     <chip
       name="RX"
       manufacturerPartNumber="SN74LVC1G04DBV"
       footprint="sot23_5"
-      pcbX={15}
+      pcbX={90}
       pinLabels={pins}
     />
     <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
@@ -81,16 +90,24 @@ export default () => (
     <copperpour connectsTo="net.GND" layer="bottom" unbroken />
     <simulation.pcbtransientchannelsimulation
       name="DATA_TEST"
-      bitRate="20Mbps"
+      bitRate="40Mbps"
+      duration="128UI"
       aggressorPattern="0"
     >
       <simulation.pcbdriverreceiverchannel
         name="DATA"
         driverRef=".TX > .Y"
         receiverRef=".RX > .A"
-        pattern="clock"
+        pattern="prbs7"
       />
     </simulation.pcbtransientchannelsimulation>
+    <simulation.eyediagram
+      name="DATA_EYE"
+      simulationRef="DATA_TEST"
+      channelRef={["DATA"]}
+      startTime="1UI"
+      endTime="127UI"
+    />
   </board>
 )
 `}
@@ -100,7 +117,9 @@ Three parts of the example determine what gets tested.
 
 - **Board.** `fabricatorPreset` describes the layers and spacing inside the board (the *stackup*). The bottom layer has a sheet of grounded copper so current can flow back under the signal trace. Start with one unbranched trace over continuous ground.
 - **Pins.** The two `simulation.ibismodel` elements attach the same 3.3 V pin models to both chips. `driverRef` selects the sending pin and `receiverRef` selects where to measure voltage.
-- **Bits.** `pattern="clock"` alternates 0 and 1. At 20 million bits per second, each bit lasts 50 ns. A full cycle takes two bits, or 100 ns (10 MHz). Other nearby outputs can disturb the signal. `aggressorPattern="0"` holds them low, including the unused output on RX.
+- **Bits.** `pattern="prbs7"` sends a repeatable mix of 0s and 1s. At 40 million bits per second, one bit takes 25 ns. This is one unit interval (UI). `aggressorPattern="0"` holds other modeled outputs low, including the unused output on RX.
+
+Why record 128 bits? We use the middle 126 so even the first and last bits in the diagram have a neighbor on each side. The `simulation.eyediagram` element selects that interval, from 1 UI to 127 UI. The CLI saves voltage samples. We made the diagrams above by aligning those samples at the start of each bit.
 
 ## Run the first layout
 
@@ -119,16 +138,24 @@ Simulation results written to /path/to/my-board/first-run
 
 A **probe** records voltage at a pin over time. Open `first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/capture.json`. The folder uses a generated ID even though the terminal shows `DATA_TEST`.
 
-Each entry in `timestampsSeconds` pairs with the entry at the same position in `probes[0].voltageLevels`. To find the highest voltage without reading thousands of samples, run this in the project folder with [Bun](https://bun.sh/).
+Each entry in `timestampsSeconds` pairs with a voltage in `probes[0].voltageLevels`. Run this with [Bun](https://bun.sh/) from your project folder. It estimates the voltage at 15 ns into each bit using the two nearest samples on either side, then counts readings in the yellow band.
 
 ```bash
 bun -e 'const c = await Bun.file("first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/capture.json").json()
+const t = c.timestampsSeconds
 const v = c.probes[0].voltageLevels
-const peak = Math.max(...v)
-console.log(peak.toFixed(2), "V at", (c.timestampsSeconds[v.indexOf(peak)] * 1e9).toFixed(2), "ns")'
+let uncertain = 0, i = 1
+for (let bit = 1; bit <= 126; bit++) {
+  const time = (bit * 25 + 15) * 1e-9
+  while (t[i] < time) i++
+  const fraction = (time - t[i-1]) / (t[i] - t[i-1])
+  const volts = v[i-1] + fraction * (v[i] - v[i-1])
+  if (volts > 0.8 && volts < 2) uncertain++
+}
+console.log(uncertain, "of 126 samples in the uncertain range")'
 ```
 
-Our first run printed `4.88 V at 54.00 ns`. Your numbers may vary with the route and software versions.
+Our first run printed `31 of 126 samples in the uncertain range`. Your results may vary with routing and software versions.
 
 ## Would RX read a 1?
 
@@ -140,24 +167,23 @@ Open the `.ibs` file and search for `[Model]     LVC1G04_IN_33`. The two input l
 | Between 0.8 V and 2.0 V | Neither value is guaranteed |
 | At or above 2.0 V (`Vinh`) | High (1) |
 
-Passing through the shaded band during a transition is normal. At 80 ns, the voltage is close to 3.3 V, so RX would see a 1 then. If the voltage bounces back into the band when the receiver reads it, the bit may be unreliable.
+Passing through the band while switching is normal. What matters is where the voltage is when RX reads the bit. At 1.60 V, this input has no guaranteed reading. At 3.3 V, it reads a 1. We chose 15 ns to illustrate the difference. Use the actual timing of your circuit when testing your board.
 
 The 2.0 V threshold tells you when a high is recognized. It says nothing about how high the voltage may safely go. Check the [chip datasheet](https://www.ti.com/product/SN74LVC1G04) for input voltage and timing limits. A completed simulation alone doesn't qualify a board for production.
 
 ## Shorten the trace and compare
 
-Change TX's `pcbX={-15}` to `pcbX={-5}` and RX's `pcbX={15}` to `pcbX={5}`. Leave the other settings alone.
+Change TX's `pcbX={-90}` to `pcbX={-5}` and RX's `pcbX={90}` to `pcbX={5}`. Leave the other settings alone.
 
 ```bash
 tsci simulate board.circuit.tsx --output short-run
 ```
 
-Repeat the peak calculation with `short-run` in place of `first-run`. We got `3.50 V`. Both layouts reached a clear high, but the shorter route had less overshoot. On your own board, try changing one thing at a time and check the voltage again at the instant your receiver reads the bit.
+Repeat the count with `short-run` in place of `first-run`. We got `0 of 126 samples in the uncertain range`. Only the chip positions changed.
 
 ## Try another signal
 
-- To record four bits, add `duration="4UI"` to `<simulation.pcbtransientchannelsimulation>`. One unit interval (UI) is the time for one bit. At this rate, four bits take 200 ns.
-- For a repeatable mix of long and short runs of bits, change the channel's `pattern` to `"prbs7"` and record more bits. Use a fresh output folder for each run.
+- Change `15` in the calculation to `10` to sample earlier. You can reuse both captures without rerunning the simulator.
 - For a different chip, find the manufacturer's IBIS file for your package. Match `ibisComponentName` to its `[Component]` entry. In the `[Pin]` table, look up the physical pins. Here pin 2 maps to `A` and pin 4 to `Y` in `ibisPinNameToPortLabel`. Use `ibisPinNameToModelName` to pick the input and output models for your supply voltage.
 
 :::tip
