@@ -1,21 +1,38 @@
 ---
 title: Signal Integrity Simulation
-description: Check that a signal still looks clean after it travels across your routed PCB.
+description: Simulate a digital signal, read the voltage at the receiving pin, and see how moving two chips closer changes the result.
 ---
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
-A connected trace isn't always a clean one. As a fast signal travels down copper it can ring, overshoot, or arrive late. Signal integrity simulation runs your routed traces through ngspice with the chips' IBIS models and records what arrives at the receiving pin.
+You connected two chips with a copper trace. When one chip sends a 1, will the other chip read a 1?
 
-## Prerequisites
+A **simulation** predicts what would happen on the board before you build it. Here you'll watch the voltage at the receiving pin as the sender switches from 0 to 1. Then you'll move the chips closer and repeat the test.
 
-1. A tscircuit project (`tsci init`) with `@tscircuit/cli` 0.1.2495 or later and `tscircuit` 0.0.3317 or later.
-2. [ngspice](https://ngspice.sourceforge.io/), e.g. `brew install ngspice` or `sudo apt install ngspice`. Check it with `ngspice --version`.
-3. The chip's IBIS model (`.ibs`). For this example, download [TI's SN74LVC1G04 models](https://www.ti.com/lit/zip/scem216c), unzip them, and copy `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` to `models/sn74lvc1g04.ibs` in your project.
+A digital signal takes time to change voltage. If it changes quickly enough, some of the signal can reflect back along the trace and make the voltage bounce. **Signal integrity** describes how well the signal survives that trip. This matters for fast edges on clock and data lines. You can usually skip this check for a simple LED or push button.
 
-## Example
+## What you'll see
 
-`TX` drives alternating bits at 20 Mb/s, a 10 MHz clock, over one trace to `RX`. Each chip gets an IBIS model with `<simulation.ibismodel>`, and `<simulation.pcbtransientchannelsimulation>` picks the signal to test.
+![Simulated RX voltage from 45 to 85 ns. With the chips 30 mm apart the voltage peaks at 4.88 V. At 10 mm it peaks at 3.50 V. Both settle near 3.3 V.](./signal-integrity.svg)
+
+Read the graph from left to right. Time is in nanoseconds (billionths of a second). The height of each line is the voltage at the receiving pin. Each line shows a different layout of the same circuit.
+
+- **Blue, 30 mm apart.** The voltage shoots past its target of 3.3 V to about 4.88 V (**overshoot**), then bounces up and down (**ringing**).
+- **Orange, 10 mm apart.** The peak falls to about 3.50 V and the voltage settles sooner.
+
+These are simulated results for this example. Let's reproduce them.
+
+## Set up a local project
+
+1. [Install the tscircuit CLI](../intro/installation.md) and open a terminal in your project folder. For a new project, run [`tsci init`](../command-line/tsci-init.md) in an empty folder. This guide uses `tscircuit` 0.0.3341 with `@tscircuit/cli` 0.1.2505. If you have an older installation, update both the global command and the project with `bun install -g tscircuit@latest` and `bun add tscircuit@latest`.
+2. Install [ngspice](https://ngspice.sourceforge.io/download.html), the program that calculates voltages. Use `brew install ngspice` on macOS or `sudo apt install ngspice` on Ubuntu. Check that `ngspice --version` works in the same terminal.
+3. Download [TI's SN74LVC1G04 models](https://www.ti.com/lit/zip/scem216c) and unzip them. An **IBIS model** is a text file from the chip maker describing how its pins send and receive signals. Create a `models` folder beside `package.json` and copy `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` into it.
+
+## Connect a sender and a receiver
+
+Save the code below as `board.circuit.tsx` beside `package.json`. You can leave your existing `index.tsx` alone. The preview shows the layout. You'll run the simulation in your terminal.
+
+Both chips are inverters. We're testing just the connection from the output (`Y`) of the sender (`TX`) to the input (`A`) of the receiver (`RX`). The simulation supplies the test bits directly at `TX.Y`. This is a test circuit with modeled power rails, not a complete board to manufacture.
 
 <CircuitPreview
   defaultView="pcb"
@@ -79,38 +96,72 @@ export default () => (
 `}
 />
 
-- `fabricatorPreset` sets the board stackup, and the ground `<copperpour>` gives the signal a return path. The simulation needs both.
-- `ibisComponentName` selects a `[Component]` in the file. `ibisPinNameToPortLabel` maps its `[Pin]` numbers to your chip's port labels. This file offers several voltage variants, so `ibisPinNameToModelName` selects the 3.3 V models.
-- `ibisModelUrl` is the `.ibs` file's path relative to the project root. Hosted URLs aren't supported yet.
-- `pattern="prbs7"` uses a pseudo-random bit sequence instead of alternating bits.
-- `aggressorPattern="0"` holds other modeled output pins, such as `RX`'s unused `Y`, low during the run.
+Three parts of the example determine what gets tested.
 
-## Run the simulation
+- **Board.** `fabricatorPreset` describes the layers and spacing inside the board (the *stackup*). The bottom layer has a sheet of grounded copper so current can flow back under the signal trace. Start with one unbranched trace over continuous ground.
+- **Pins.** The two `simulation.ibismodel` elements attach the same 3.3 V pin models to both chips. `driverRef` selects the sending pin and `receiverRef` selects where to measure voltage.
+- **Bits.** `pattern="clock"` alternates 0 and 1. At 20 million bits per second, each bit lasts 50 ns. A full cycle takes two bits, or 100 ns (10 MHz). Other nearby outputs can disturb the signal. `aggressorPattern="0"` holds them low, including the unused output on RX.
 
-Copy the example into `board.circuit.tsx` in your project root.
+## Run the first layout
+
+From the project folder, run the following command. Let tscircuit create the results folder.
 
 ```bash
-tsci simulate board.circuit.tsx
+tsci simulate board.circuit.tsx --output first-run
 ```
 
-```
+tscircuit routes the board and runs ngspice. Look for these lines near the end of the output.
+
+```text
 Simulate DATA_TEST (1 probes)
-Simulation results written to /path/to/my-board/.tscircuit/simulation-board-1764652800000
+Simulation results written to /path/to/my-board/first-run
 ```
 
-Pass `--output <dir>` to write the results to a new folder instead.
+A **probe** records voltage at a pin over time. Open `first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/capture.json`. The folder uses a generated ID even though the terminal shows `DATA_TEST`.
 
-## Results
+Each entry in `timestampsSeconds` pairs with the entry at the same position in `probes[0].voltageLevels`. To find the highest voltage without reading thousands of samples, run this in the project folder with [Bun](https://bun.sh/).
 
-Each simulation block writes a `capture.json` file under `channelSimulations/`, in a folder named for its generated ID. For this example, open `channelSimulations/simulation_pcb_transient_channel_simulation_0/capture.json` in the results folder.
+```bash
+bun -e 'const c = await Bun.file("first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/capture.json").json()
+const v = c.probes[0].voltageLevels
+const peak = Math.max(...v)
+console.log(peak.toFixed(2), "V at", (c.timestampsSeconds[v.indexOf(peak)] * 1e9).toFixed(2), "ns")'
+```
 
-- `timestampsSeconds`: the time points
-- `probes`: one entry per receiving pin, with its voltage at each time point in `voltageLevels`
+Our first run printed `4.88 V at 54.00 ns`. Your numbers may vary with the route and software versions.
 
-Use `timestampsSeconds` and `voltageLevels` as the time and voltage axes for the receiver waveform. Compare its levels and edge timing with the receiver's limits. A clean received waveform indicates good signal integrity under the simulated conditions.
+## Would RX read a 1?
+
+Open the `.ibs` file and search for `[Model]     LVC1G04_IN_33`. The two input limits explain the shaded band in the graph.
+
+| Voltage when RX reads the bit | Meaning for this input |
+| --- | --- |
+| At or below 0.8 V (`Vinl`) | Low (0) |
+| Between 0.8 V and 2.0 V | Neither value is guaranteed |
+| At or above 2.0 V (`Vinh`) | High (1) |
+
+Passing through the shaded band during a transition is normal. At 80 ns, the voltage is close to 3.3 V, so RX would see a 1 then. If the voltage bounces back into the band when the receiver reads it, the bit may be unreliable.
+
+The 2.0 V threshold tells you when a high is recognized. It says nothing about how high the voltage may safely go. Check the [chip datasheet](https://www.ti.com/product/SN74LVC1G04) for input voltage and timing limits. A completed simulation alone doesn't qualify a board for production.
+
+## Shorten the trace and compare
+
+Change TX's `pcbX={-15}` to `pcbX={-5}` and RX's `pcbX={15}` to `pcbX={5}`. Leave the other settings alone.
+
+```bash
+tsci simulate board.circuit.tsx --output short-run
+```
+
+Repeat the peak calculation with `short-run` in place of `first-run`. We got `3.50 V`. Both layouts reached a clear high, but the shorter route had less overshoot. On your own board, try changing one thing at a time and check the voltage again at the instant your receiver reads the bit.
+
+## Try another signal
+
+- To record four bits, add `duration="4UI"` to `<simulation.pcbtransientchannelsimulation>`. One unit interval (UI) is the time for one bit. At this rate, four bits take 200 ns.
+- For a repeatable mix of long and short runs of bits, change the channel's `pattern` to `"prbs7"` and record more bits. Use a fresh output folder for each run.
+- For a different chip, find the manufacturer's IBIS file for your package. Match `ibisComponentName` to its `[Component]` entry. In the `[Pin]` table, look up the physical pins. Here pin 2 maps to `A` and pin 4 to `Y` in `ibisPinNameToPortLabel`. Use `ibisPinNameToModelName` to pick the input and output models for your supply voltage.
 
 :::tip
-The results folder includes a copy of your IBIS files. Check the chip maker's terms before sharing it.
+The results folder includes copies of the IBIS files. Check the chip maker's terms before sharing it.
 :::
 
 ## Troubleshooting
@@ -118,11 +169,9 @@ The results folder includes a copy of your IBIS files. Check the chip maker's te
 | Error | Fix |
 | --- | --- |
 | `ngspice` not found | Install ngspice and check `ngspice --version` works in the same terminal. |
-| IBIS file not found | Check `ibisModelUrl` points at the unzipped `.ibs` file, relative to the project root. |
+| IBIS file not found | Check `ibisModelUrl` points at the unzipped `.ibs` file, relative to the project root. Use a local file, not a hosted URL. |
 | Board needs a stackup | Add `fabricatorPreset` to `<board>`. |
 | `Aggressors ... need a declared state` | Add `aggressorPattern="0"`. |
 | `no actual reference pour` | Add a ground `<copperpour>` on another layer under the trace. |
 | Branched routes are not supported yet | Test point-to-point signals only. |
-| `Use a fresh output directory` | Pick a new `--output` folder or delete the old one. |
-
-`spiceEngine="pcb_spice"` has been replaced by `<simulation.pcbtransientchannelsimulation>`. Keep signal integrity and [SPICE simulations](./spice-simulation/introduction.mdx) in separate files, since `tsci simulate` runs one kind at a time.
+| `Use a fresh output directory` | Pick a new `--output` folder for each run. |

@@ -63,6 +63,10 @@ See [multiple simulations and group scope](./analogsimulation.mdx#multiple-simul
 
 ## External PCB and IBIS simulations
 
+:::note
+`tsci simulate` no longer accepts `spiceEngine="pcb_spice"`. For a routed PCB, use the [signal integrity guide](../guides/signal-integrity-simulation.mdx).
+:::
+
 With `spiceEngine="pcb_spice"`, IBIS experiments are declared for an external
 runner rather than executed during rendering. Bind the vendor IBIS model to the
 chip and explicitly set each modeled signal pin's state for this experiment.

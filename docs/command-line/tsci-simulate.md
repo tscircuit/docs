@@ -3,7 +3,13 @@ title: tsci simulate
 description: Run circuit simulations from the command line
 ---
 
-`tsci simulate` runs analog SPICE and [signal integrity simulations](../guides/signal-integrity-simulation.mdx) on tscircuit designs. The `return-current` subcommand runs PCB return-current simulations with Palace.
+Choose the simulation that answers your question.
+
+| Question | Command | Result |
+| --- | --- | --- |
+| How does a circuit behave over time? | `tsci simulate <file>` with an [analog SPICE experiment](../guides/spice-simulation/introduction.mdx) | A table in the terminal |
+| What voltage reaches a chip after traveling along a PCB trace? | `tsci simulate <file>` with a [PCB channel simulation](../guides/signal-integrity-simulation.mdx) | A folder with voltage samples |
+| Where does current flow back through the board? | `tsci simulate return-current <file>` | A return-current simulation using Palace |
 
 ## Usage
 
@@ -18,7 +24,17 @@ tsci simulate <file> [options]
 - `--disable-parts-engine` – disable the parts engine during circuit evaluation
 - `--output <directory>` – where to save signal integrity results (must not exist yet)
 
-The command generates a SPICE netlist from your circuit, runs the simulation, and prints the results in a table format. If your circuit has a `<simulation.pcbtransientchannelsimulation />`, it runs a signal integrity simulation instead and saves the results to a folder.
+## Signal integrity
+
+Follow the [two-chip example](../guides/signal-integrity-simulation.mdx) to install ngspice and set up the chip models.
+
+```bash
+tsci simulate board.circuit.tsx --output first-run
+```
+
+Each `<simulation.pcbtransientchannelsimulation>` writes a `channelSimulations/<id>/capture.json` file inside the results folder. Without `--output`, the CLI creates a timestamped folder under `.tscircuit/`. Analog experiments reject `--output`.
+
+Keep analog experiments and PCB channel simulations in separate input files. If an older design uses `spiceEngine="pcb_spice"`, migrate to `<simulation.pcbtransientchannelsimulation>` and regenerate any saved Circuit JSON.
 
 ## PCB return current
 

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 350" font-family="system-ui,sans-serif" font-size="15" fill="#243649">
+<title>Simulated voltage at RX as the signal switches from low to high</title>
+<rect width="680" height="350" rx="12" fill="#f8fafc"/>
+<text x="22" y="29" font-weight="600">RX input (V)</text>
+<path stroke="#1658ba" stroke-width="3" d="M195 24h27"/><text x="230" y="29">30 mm apart</text>
+<path stroke="#b3450a" stroke-width="3" d="M390 24h27"/><text x="425" y="29">10 mm apart</text>
+<rect x="55" y="190" width="580" height="54" fill="#fcebc5"/>
+<text x="375" y="222">Neither 0 nor 1 guaranteed</text>
+<path stroke="#a9b8c9" stroke-dasharray="4 4" d="M55 280h580"/><text x="45" y="285" text-anchor="end">0</text>
+<path stroke="#a9b8c9" stroke-dasharray="4 4" d="M55 244h580"/><text x="45" y="249" text-anchor="end">0.8</text>
+<path stroke="#a9b8c9" stroke-dasharray="4 4" d="M55 190h580"/><text x="45" y="195" text-anchor="end">2</text>
+<path stroke="#a9b8c9" stroke-dasharray="4 4" d="M55 131.5h580"/><text x="45" y="136.5" text-anchor="end">3.3</text>
+<path stroke="#a9b8c9" stroke-dasharray="4 4" d="M55 55h580"/><text x="45" y="60" text-anchor="end">5</text>
+<text x="55" y="309" text-anchor="middle">45</text>
+<text x="127.5" y="309" text-anchor="middle">50</text>
+<text x="200" y="309" text-anchor="middle">55</text>
+<text x="272.5" y="309" text-anchor="middle">60</text>
+<text x="345" y="309" text-anchor="middle">65</text>
+<text x="417.5" y="309" text-anchor="middle">70</text>
+<text x="490" y="309" text-anchor="middle">75</text>
+<text x="562.5" y="309" text-anchor="middle">80</text>
+<text x="635" y="309" text-anchor="middle">85</text>
+<polyline fill="none" stroke="#1658ba" stroke-width="2.5" stroke-linejoin="round" points="55.3,279.9 155.4,280 159.9,281.4 165.5,287 167.4,285.7 170.1,273.9 172.1,254.5 181.1,91.1 182.8,71.3 185,60.3 186.3,62 188,73 195,162.4 197.4,182.7 199.3,188.2 201,184.8 202.7,174.6 209.7,103.6 211.8,90.8 213.5,87.4 215.2,89.9 216.4,95.4 224,154.2 225.9,163.1 227.6,166.3 229.3,164.6 231,158.6 237.7,116.4 239.9,107.3 241.8,104.2 243.3,105.1 245,109.4 252.1,144.2 253.8,149.8 255.3,152.6 256.2,153 257.9,151.8 259.6,147.9 266.7,120.4 268.4,116.4 270.5,114.6 273.1,117.1 280.2,138.4 281.9,142.3 284.5,144.8 286.2,144.2 287.9,141.9 295,124.9 296.7,122.3 298.4,121.1 300.1,121.4 301.8,123 309.4,136.9 312.8,139.7 314.1,139.6 316.2,138.1 322.9,128.1 326.7,125.1 330.1,126.1 337.7,134.7 341.5,136.6 344.1,135.9 352.5,128.6 355.5,127.5 358.9,128.3 365.2,132.9 369.4,134.6 372.8,134.1 380.4,129.9 383.4,129.1 387.2,129.5 397.3,133.4 401.6,133 411.7,130 415.9,130.3 426.1,132.7 439.6,130.6 453.6,132.2 468.8,130.9 481,131.9 495,131.2 510.6,131.8 523.3,131.3 634.9,131.5"/>
+<polyline fill="none" stroke="#b3450a" stroke-width="2.5" stroke-linejoin="round" points="55.3,279.9 153.4,280 157.9,281.5 163.4,288.2 164.7,287.2 166.8,279.3 168.8,261.6 177,140.2 178.9,126.1 180.6,122.5 182.7,126.6 185.9,138.9 187.9,141.9 190,139 193.4,128.2 194.7,125.5 196,124.5 197.7,125.8 201.7,134.6 204,137 205.6,136.3 209.7,129.5 211.8,127.5 213.8,128.1 218.4,133.6 220.5,134.6 222.6,133.6 226.7,129.8 228.4,129.2 236.4,133.2 244.5,130.2 252.8,132.5 260.4,130.8 268.3,132 276.4,131.1 284.4,131.8 291.8,131.3 634.7,131.5"/>
+<text x="345" y="337" text-anchor="middle">Time (ns)</text>
+</svg>
