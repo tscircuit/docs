@@ -24,7 +24,17 @@ The chip listening to the wire is the **receiver (RX)**. We’ll use a fictional
 [Manufacturer] Example Logic
 ```
 
-`[Component]` names the chip. A file can describe several chips, so start by finding yours. Below the name, skip the `[Package]` measurements for now. The package is the case and pins that connect the chip to the board. Find its list of pins.
+`[Component]` names the chip. A file can describe several chips, so start by finding yours. The next section describes the **package**, the case and pins that connect the chip to the board.
+
+```text
+[Package]
+|       typ      min    max
+R_pkg   0.04     NA     NA
+L_pkg   1.2nH    NA     NA
+C_pkg   0.3pF    NA     NA
+```
+
+These three rows tell the simulator how the package affects a changing signal. We can leave the calculations to the simulator. To find out what pin 1 does, keep reading until you reach `[Pin]`.
 
 ```text
 [Pin] signal_name model_name
@@ -66,6 +76,8 @@ C_comp  2pF  NA  NA
 | --- | --- |
 | `Vinl = 0.9V` | Up to 0.9 V counts as a 0. |
 | `Vinh = 2.3V` | From 2.3 V up, the input counts as a 1 within its operating range. |
+
+The last two lines help us check what we’re looking at. `C_comp` gives the input’s capacitance, a measure of how much charge it stores as the voltage changes. Here it’s 2 picofarads (`2pF`). `[Voltage Range]` confirms the model’s typical supply is 3.3 V. The `NA` entries mean the file gives no minimum or maximum values.
 
 Our **1.6 V falls between the limits**. The receiver might read a 0 or a 1. We can’t count on it reading the 1 we sent.
 
@@ -111,10 +123,10 @@ This time the name `Drive33` leads straight to a model. There’s no selector be
  6.6     0.264   NA  NA
 ```
 
-The first column gives the voltage relative to ground. The next gives the typical current the driver draws when pulling low. Find the row starting with `3.3`. At 3.3 V this model gives 0.132 A, or 132 milliamperes. As the wire reaches 0 V, the table gives 0 A. The two `NA` entries mean we haven’t supplied minimum and maximum values.
+The first column gives the voltage relative to ground. The next gives the typical current. A positive number means current flows from the wire into the output pin. Engineers say the driver **sinks** current. A negative number means current flows out of the pin. Find the row starting with `3.3`. At 3.3 V this model gives 0.132 A, or 132 milliamperes. As the wire reaches 0 V, the table gives 0 A.
 
 Further down, `[Pullup]` describes the driver raising the voltage. `[Ramp]` describes how quickly the voltage rises and falls. A simulator uses that information along with the wire and receiver models to estimate the voltage that arrives at RX over time.
 
 ## Try it on a board
 
-In [Signal Integrity Simulation](./signal-integrity-simulation.mdx#find-out-what-rx-accepts-as-a-1), you’ll follow a 1 along a copper connection on a board. The chips there come from Texas Instruments and have their own limits. Use the [manufacturer’s IBIS download](https://www.ti.com/lit/zip/scem216c) for that experiment. Start with pin 2 on the receiver and see whether 1.6 V is enough.
+In [Signal Integrity Simulation](./signal-integrity-simulation.mdx#find-out-what-rx-accepts-as-a-1), you’ll follow a 1 along a copper connection on a board. The chips there come from Texas Instruments and have their own limits. Use the [manufacturer’s IBIS download](https://www.ti.com/lit/zip/scem216c) for that experiment. Unzip the download and open `SN74LVC1G04_IBIS/sn74lvc1g04.ibs`. Find the component named `LVC1G04_DBV`, then follow pin 2 to the 3.3 V input model. Is 1.6 V enough for that receiver?
