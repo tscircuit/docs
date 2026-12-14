@@ -171,7 +171,9 @@ Vinh=2.0
 
 So **1.60 V is uncertain**. It's above the low limit and below the high limit. We can't count it as a definite 1 or a definite error.
 
-Now follow the same path for the transmitter. Pin 4 is `Y`, its selector is `LVC1G04_OUT`, and its 3.3 V model is `LVC1G04_OUT_33`. Electric current is the flow of charge. This time you'll find `[Pullup]` and `[Pulldown]` tables describing how much current the driver can supply or draw at different voltages. `[Ramp]` describes how quickly the output changes. That's how the simulator gets more than just a pair of ideal 0 and 1 values.
+Now follow the same path for the transmitter. Pin 4 is `Y`, its selector is `LVC1G04_OUT`, and its 3.3 V model is `LVC1G04_OUT_33`.
+
+How does the driver raise the voltage on the trace? It pushes electric charge onto it. To lower the voltage, it draws charge away. The rate at which charge flows is called **current**. TI's `[Pullup]` and `[Pulldown]` tables tell the simulator how much current the driver can supply or draw at different voltages. `[Ramp]` describes how quickly the output changes.
 
 ## Set up the experiment
 
@@ -222,7 +224,7 @@ The file we'll use is written in **TSX**. It lets us describe a board using tags
 
 Read it aloud as “connect pin Y on TX to pin A on RX.” The word `trace` says what to make. The two settings, `from` and `to`, tell tscircuit where it goes.
 
-The next line gives the simulator the electrical behavior of one chip.
+Here’s another line from the same file. It tells the simulator how TX behaves electrically.
 
 ```tsx
 <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
@@ -232,9 +234,13 @@ The next line gives the simulator the electrical behavior of one chip.
 
 ### The chips 180 mm apart {#long-trace}
 
-The preview shows the layout. The full example underneath it combines the settings, the board and the test. Look for the two lines you just read as you scroll.
+The preview shows the board. The code underneath has three parts. Here's what to look for as you scroll.
 
-If you're running the experiment, copy **the entire example below** into a new file called `board.circuit.tsx` in `first-signal`. It starts with `import` and ends with a closing parenthesis. You can run it without editing it.
+1. **The chip settings.** `inverterIbis` holds the model choices we just found. In the pin list, `VCC` is the positive supply pin (3.3 V here), `GND` is ground and `NC` means “no connection.”
+2. **The board.** `layers={2}` gives us two copper layers, top and bottom. Look for the two `<chip>` tags and the `<trace>` that connects them.
+3. **The experiment.** `DATA_TEST` tells TX what to send. `simulation.eyediagram` picks the stretch of time we'll use later to compare many bits in one picture.
+
+To run it yourself, open a plain-text editor such as VS Code. Choose **File → New File**, paste the **entire example below**, then choose **File → Save As**. In the `first-signal` folder, save it as `board.circuit.tsx`. Check that the name ends in `.tsx` without an extra `.txt`. The example starts with `import` and ends with a closing parenthesis.
 
 <CircuitPreview
   code={boardCode(180)}
@@ -257,7 +263,7 @@ first-signal/
 
 Here's how the names in the code match the parts on the board.
 
-- **The chip.** A `footprint` is the pattern of copper pads where a chip's pins attach. `sot23_5` gives us five pads. Pin 1 is `NC` (no connection), so it needs no entry in our model map.
+- **The chip.** A `footprint` is the pattern of copper pads where a chip's pins attach. `sot23_5` gives us five pads. We leave pin 1 out of the model map because it has no connection.
 - **The pins.** `ibisPinNameToPortLabel` pairs the pin numbers with names such as `A` and `Y`. `ibisPinNameToModelName` assigns the two 3.3 V models we just found.
 - **Power.** A *net* is a group of points meant to be connected. `net.VCC` joins the supply pins and `net.GND` joins the ground pins.
 - **The trace.** The experiment uses the same pins as our trace. `driverRef` tells the simulator where to send the bits and `receiverRef` tells it where to measure the voltage.
@@ -275,7 +281,7 @@ This is a test of one connection. The simulator supplies the bits and models the
 
 ## Watch one bit arrive
 
-You may see a warning beginning with `Could not save autorouting paths` that mentions `.TX > port.GND`. It means tscircuit couldn't save the path to TX's ground pin. We saw it on both runs. Let the command finish and check for the results message below before continuing.
+You may see `Could not save autorouting paths` with `.TX > port.GND`. We saw this warning on both runs. It concerns saving the route to TX's ground pin. Let the command finish, then check whether it produced the files below.
 
 Run this from `first-signal`. The `./node_modules/.bin/` part selects the copy of `tsci` you just installed. Let the command create `first-run`.
 
@@ -301,6 +307,15 @@ first-run/
 ```
 
 Keep this folder open. We'll read a few digits from the first file now. **Leave `capture.json` as it is.** Later, you'll select it in the [interactive comparison](#sample-time) to see the voltages plotted for you.
+
+<details>
+<summary>Did the ground warning leave the simulation without a return path?</summary>
+
+We checked what the simulator used. In both results folders, `scope.json` lists `pcb_copper_pour_0` under `referencePcbCopperPourIds`. In `copper-geometry-extraction.json`, that same ID belongs to the bottom copper sheet we drew under the trace.
+
+So the simulation included a reference sheet for the signal. That lets us study the simulated voltage curves here. It doesn't prove that TX's ground pin connects correctly on a physical board. Both captures are marked `candidate-unqualified`. Resolve the warning and verify the ground connection before relying on the layout for hardware.
+
+</details>
 
 ### Check what TX sent
 
@@ -388,6 +403,8 @@ Start at **15 ns**. Both plots now show the reading at **340 ns** for the bit we
 2. **Look at the 180 mm spacing.** The red dot sits at 1.60 V, inside the yellow band between 0.8 V and 2.0 V. At that instant, **31 of 126** readings were too close to call.
 3. **Look at the 10 mm spacing.** The red dot is at 3.30 V. The gap between the high and low curves is wide open. **None of the 126** readings were in the uncertain band.
 
+**Why do some blue curves dip below zero?** Ground is the zero mark on our ruler, and a voltage can fall below that mark. When TX switches from a 1 to a 0, the same reflections that caused overshoot can pull the voltage briefly below 0 V. That's **undershoot**. Just as with overshoot, the chip's voltage limits matter even if the receiver can tell which bit was sent.
+
 ### What if we look earlier?
 
 At 10 ns, our long trace was at 1.96 V. Before you move the slider, predict whether the red dot will escape the yellow band.
@@ -409,7 +426,7 @@ The plot does this once for each of the 126 bits at the selected time, then coun
 
 ## If your run looks different
 
-The exact voltages can vary with routing and software versions.If the command stops without writing results, check the last error in the terminal.
+The exact voltages can vary with routing and software versions. If the command stops without writing results, check the last error in the terminal.
 
 | Error | Fix |
 | --- | --- |
