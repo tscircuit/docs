@@ -11,21 +11,27 @@ const ticks = 4
 const x = (ns: number) => 210 + 13 * ns
 const y = (v: number) => 340 - 40 * v
 
-function readCapture({
-  timestampsSeconds: t,
-  probes,
-}: { timestampsSeconds: number[]; probes: { voltageLevels: number[] }[] }) {
-  const v = probes[0].voltageLevels
+function readCapture(text: string) {
+  const capture = JSON.parse(text)
+  const t: number[] = capture?.timestampsSeconds
+  const v: number[] = capture?.probes?.[0]?.voltageLevels
+  if (!Array.isArray(t) || !Array.isArray(v))
+    throw new Error(
+      "Choose capture.json from the channel simulation folder. This file has no probe readings.",
+    )
   if (
-    !Array.isArray(t) ||
-    !Array.isArray(v) ||
+    t.length < 2 ||
     t.length !== v.length ||
     !v.every(Number.isFinite) ||
-    !t.every((time, i) => Number.isFinite(time) && (!i || time > t[i - 1])) ||
-    t[0] !== 0 ||
-    Math.abs(t[t.length - 1] * 1e9 - 128 * ui) > 0.01
+    !t.every((time, i) => Number.isFinite(time) && (!i || time > t[i - 1]))
   )
-    throw Error()
+    throw new Error(
+      "The voltage and time readings are incomplete or out of order. Rerun the simulation in a fresh folder.",
+    )
+  if (t[0] !== 0 || Math.abs(t[t.length - 1] * 1e9 - 128 * ui) > 0.01)
+    throw new Error(
+      "Expected a 3,200 ns recording. Check that you used 40 Mbps and 128 UI.",
+    )
   let i = 1
   return Array.from({ length: 128 * ui * ticks }, (_, tick) => {
     const time = (tick / ticks) * 1e-9
@@ -55,7 +61,7 @@ function exampleVoltages(spacing: 180 | 10) {
 function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
   const [example] = useState(() => exampleVoltages(spacing))
   const [local, setLocal] = useState<number[]>()
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string>()
   const values = local ?? example
   const curves = useMemo(() => plot(values), [values])
   const bit = values[(trackedSlot * ui + sample) * ticks]
@@ -70,10 +76,13 @@ function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
           {spacing} mm · {local ? "Your capture" : "Example"}
         </strong>{" "}
         · {uncertain} of 126 uncertain at {sample} ns · RX at{" "}
-        {trackedSlot * ui + sample} ns reads {bit.toFixed(2)} V
+        {trackedSlot * ui + sample} ns reads {bit.toFixed(2)} V ·{" "}
+        <strong>
+          {bit >= high ? "High (1)" : bit <= low ? "Low (0)" : "Uncertain"}
+        </strong>
       </figcaption>
       <svg
-        viewBox="0 0 720 470"
+        viewBox="0 0 748 470"
         role="img"
         style={{ background: "white", width: "100%", display: "block" }}
         fontSize={22}
@@ -100,6 +109,12 @@ function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
           height={y(low) - y(high)}
           fill="#ffe59a"
         />
+        <text x="676" y={y(high) - 8}>
+          High
+        </text>
+        <text x="676" y={y(low) + 22}>
+          Low
+        </text>
         {[-1, 0, low, high, 3.3, 5, 6.5].map((v) => (
           <g key={v}>
             <path d={`M80 ${y(v)}h585`} stroke="#ccd4de" />
@@ -162,11 +177,17 @@ function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
               if (!file) return
               e.target.value = ""
               try {
-                setLocal(readCapture(JSON.parse(await file.text())))
-                setError(false)
-              } catch {
+                setLocal(readCapture(await file.text()))
+                setError(undefined)
+              } catch (err) {
                 setLocal(undefined)
-                setError(true)
+                setError(
+                  err instanceof SyntaxError
+                    ? "Invalid JSON. Choose an unedited capture.json from a completed run."
+                    : err instanceof Error
+                      ? err.message
+                      : "Couldn't read the file. Try selecting it again.",
+                )
               }
             }}
           />
@@ -181,12 +202,7 @@ function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
           </button>
         )}
       </div>
-      {error && (
-        <p role="alert">
-          Showing the example. Choose the completed 128-bit capture.json from
-          this guide.
-        </p>
-      )}
+      {error && <p role="alert">Showing the example. {error}</p>}
     </figure>
   )
 }

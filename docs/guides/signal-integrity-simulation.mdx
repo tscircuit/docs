@@ -78,7 +78,7 @@ export const experiment = `    <simulation.pcbtransientchannelsimulation
 
 One chip sends a **1**. A second chip sits at the other end of a strip of copper. Does it receive a clear **1**?
 
-We'll follow that one signal across a board, check the voltage at the far end, then move the chips closer and try again. You can try both layouts right on this page. The interactive plots already contain the results of our simulations. To run the experiment yourself, you'll need a Mac or Linux computer. You won't need a physical board.
+We'll follow that one signal across a board, check the voltage at the far end, then move the chips closer and try again. On this page, you can move a slider to explore the readings we recorded for both layouts. To run the experiment yourself, you'll need a Mac or Linux computer. You won't need a physical board.
 
 ## Give the two chips jobs
 
@@ -130,38 +130,42 @@ time      0              15         25 ns
 
 Taking a voltage reading at a chosen instant is called **sampling**. We'll sample 15 ns after each bit starts. We picked that time to see what happens after the initial rise. The inverter responds continuously. It has no built-in 15 ns timer.
 
-Now imagine our reading is **1.60 V**. To decide what that means, we need the manufacturer's description of the input.
+We've decided when to look. How close to 3.3 V does the signal have to get for RX to recognize a 1?
 
 ## Find out what RX accepts as a 1
 
 Texas Instruments (TI) publishes a text file that describes how the pins behave electrically. It uses a format called **IBIS**, short for **Input/Output Buffer Information Specification**. A *buffer* here is the circuitry just inside a pin that drives or senses a signal. A *model* is a description of that behavior that a simulator can use.
 
-### Follow the pin through the IBIS file
+### Follow a pin through an IBIS file
 
-We'll trace pin 2 through [TI's model archive](https://www.ti.com/lit/zip/scem216c). You can follow the four stops below on this page. Once you unpack the archive in the next step, you can also search for the same names in a text editor.
+One file can describe several versions of a chip and several supply voltages. How do you find the right input? Think of each section as pointing to the next one.
 
-The file is long because it covers several physical versions of the chip and several supply voltages. Words in square brackets mark sections. Lines starting with `|` are comments. Here are the lines we need from TI's file, with extra rows and columns omitted. Follow the name at the end of each row to the section that uses it.
+Here's a **fictional example**. We invented a chip called Pebble and gave it an input called DATA. This sketch shows how to follow the names. You won't need to save it or type it into the simulator.
 
 ```text
-[Component]     LVC1G04_DBV
-
-[Pin]           signal_name   model_name
-2               A             LVC1G04_IN
-4               Y             LVC1G04_OUT
-
-[Model Selector] LVC1G04_IN
-LVC1G04_IN_33    3.3 volt Vcc
-
-[Model]          LVC1G04_IN_33
-Model_type       Input
-Vinl=0.8
-Vinh=2.0
+[Component]       Pebble
+                    ↓
+[Pin]             Pin 6 is DATA. Follow the name DataInput.
+                    ↓
+[Model Selector]  DataInput offers two choices.
+                    ├── 1.8 V → DataInput_A
+                    └── 3.3 V → DataInput_B
+                                     ↓
+[Model]           DataInput_B describes the input at 3.3 V.
+                    ├── Vinl gives the highest guaranteed low.
+                    └── Vinh gives the lowest guaranteed high.
 ```
 
-1. **Which chip?** Search for `LVC1G04_DBV` beside `[Component]`. The **package** is the physical case and arrangement of pins. `DBV` identifies ours. The nearby `[Package]` section describes how the connections inside that case affect the signal.
-2. **Which pin?** In the next `[Pin]` table, find row `2`. The first three entries are `2`, `A` and `LVC1G04_IN`. They tell us the pin number, its name and where to look for input models.
-3. **Which supply voltage?** Find `[Model Selector]` for `LVC1G04_IN`. It's a list of choices. The 3.3 V row points to `LVC1G04_IN_33`. The suffix `_33` is TI's naming choice in this file.
-4. **What does the input accept?** Find the `[Model]` section named `LVC1G04_IN_33`. Look near its top for `Vinl=0.8` and `Vinh=2.0`. These are the limits we need.
+If Pebble uses a 3.3 V supply, which set of limits should we read? Follow the lower branch to `DataInput_B`. Choosing `DataInput_A` would give us limits for a different supply, even though the pin is the same.
+
+### Apply that lookup to our receiver
+
+Back on our board, RX uses pin **2** for input **A**. Once you download [TI's model](https://www.ti.com/lit/zip/scem216c) in the next step, you can follow along in a text editor. Words in square brackets mark sections. Lines starting with `|` are comments.
+
+1. **Choose the package.** A package is the physical case and arrangement of pins. Find the `[Component]` for the DBV package used on our board.
+2. **Find the input.** In its `[Pin]` table, read across from pin 2. The name next to A tells you which list of models to look up.
+3. **Choose the voltage.** Find that list under `[Model Selector]` and follow the 3.3 V choice to its `[Model]` section.
+4. **Read the limits.** Look for `Vinl` and `Vinh`. Here's what those values mean for our receiver.
 
 | Voltage at RX | What the model tells us |
 | --- | --- |
@@ -169,9 +173,9 @@ Vinh=2.0
 | Above 0.8 V and below 2.0 V | Either reading is possible |
 | 2.0 V or more (`Vinh`) | High, a 1 |
 
-So **1.60 V is uncertain**. It's above the low limit and below the high limit. We can't count it as a definite 1 or a definite error.
+Now we have a test. At 15 ns, we want to see **at least 2.0 V** for the 1 we're sending. A reading between the two limits will leave us unsure.
 
-Now follow the same path for the transmitter. Pin 4 is `Y`, its selector is `LVC1G04_OUT`, and its 3.3 V model is `LVC1G04_OUT_33`.
+For TX, follow the same path from output **Y** on pin **4**. This time the 3.3 V choice leads to a model of the driver. The runnable example below already includes the correct model names for both pins.
 
 How does the driver raise the voltage on the trace? It pushes electric charge onto it. To lower the voltage, it draws charge away. The rate at which charge flows is called **current**. TI's `[Pullup]` and `[Pulldown]` tables tell the simulator how much current the driver can supply or draw at different voltages. `[Ramp]` describes how quickly the output changes.
 
@@ -234,11 +238,24 @@ Here’s another line from the same file. It tells the simulator how TX behaves 
 
 ### The chips 180 mm apart {#long-trace}
 
-The preview shows the board. The code underneath has three parts. Here's what to look for as you scroll.
+Before you copy the full design, picture the two chips on the board. The center is zero. `pcbX` tells us how far left or right to place a chip, in millimeters. TX sits at −90 and RX at +90. That puts 180 mm between them.
 
-1. **The chip settings.** `inverterIbis` holds the model choices we just found. In the pin list, `VCC` is the positive supply pin (3.3 V here), `GND` is ground and `NC` means “no connection.”
-2. **The board.** `layers={2}` gives us two copper layers, top and bottom. Look for the two `<chip>` tags and the `<trace>` that connects them.
-3. **The experiment.** `DATA_TEST` tells TX what to send. `simulation.eyediagram` picks the stretch of time we'll use later to compare many bits in one picture.
+- **The board.** `layers={2}` gives us top and bottom copper layers. `fabricatorPreset` sets the **stackup**, the layers and distances between them. The `<copperpour>` creates the bottom ground sheet. `unbroken` tells the router to keep other signals from cutting across it.
+- **The chips.** A `footprint` is the pattern of copper pads where the pins attach. `sot23_5` has five pads. `ibisPinNameToPortLabel` pairs pin numbers with names such as `A` and `Y`. `ibisPinNameToModelName` assigns the two 3.3 V models we found. Pin 1 is `NC` (no connection), so we leave it out of the model map.
+- **Power.** A *net* is a group of points meant to be connected. `net.VCC` joins the positive supply pins (3.3 V here). `net.GND` joins the ground pins.
+
+### Give TX a sequence of bits
+
+What if a 1 follows another 1 instead of a 0? To see both cases, we'll send a mixture. The experiment called `DATA_TEST` is a **transient simulation**, meaning it calculates how the voltage changes over time.
+
+- `driverRef` and `receiverRef` point to the two ends of our trace. They tell the simulator where to send the bits and where to measure the voltage.
+- `pattern="prbs7"` asks for a **pseudorandom binary sequence**. It looks irregular but repeats predictably, so both layouts get the same bits. The 7 tells us how many previous bits the generator uses to make the next one.
+- `bitRate="40Mbps"` gives each bit our 25 ns slot. `duration="128UI"` sends 128 bits, for a total of 3,200 ns.
+- Other outputs could disturb the trace. Engineers call these potential sources of interference **aggressors**. `aggressorPattern="0"` holds them low, including RX's unused output.
+
+The last tag, `simulation.eyediagram`, selects the part of the recording we'll use to compare many bits in one picture. First, we'll look at just one bit.
+
+### Save the complete design
 
 To run it yourself, open a plain-text editor such as VS Code. Choose **File → New File**, paste the **entire example below**, then choose **File → Save As**. In the `first-signal` folder, save it as `board.circuit.tsx`. Check that the name ends in `.tsx` without an extra `.txt`. The example starts with `import` and ends with a closing parenthesis.
 
@@ -261,23 +278,7 @@ first-signal/
 └── package.json
 ```
 
-Here's how the names in the code match the parts on the board.
-
-- **The chip.** A `footprint` is the pattern of copper pads where a chip's pins attach. `sot23_5` gives us five pads. We leave pin 1 out of the model map because it has no connection.
-- **The pins.** `ibisPinNameToPortLabel` pairs the pin numbers with names such as `A` and `Y`. `ibisPinNameToModelName` assigns the two 3.3 V models we just found.
-- **Power.** A *net* is a group of points meant to be connected. `net.VCC` joins the supply pins and `net.GND` joins the ground pins.
-- **The trace.** The experiment uses the same pins as our trace. `driverRef` tells the simulator where to send the bits and `receiverRef` tells it where to measure the voltage.
-- **The board.** `pcbX` gives the horizontal position in millimeters from the center. TX sits at −90 and RX at +90. `fabricatorPreset` specifies the board's **stackup**, the layers and the distances between them. `<copperpour>` creates the ground sheet.
-
-### Give TX a sequence of bits
-
-One rising signal lets us study a single 1. We also want to know what happens when a 1 follows another 1, or a 0 follows a 1. The experiment named `DATA_TEST` tries a mixture.
-
-- `pattern="prbs7"` asks for a **pseudorandom binary sequence**. It looks irregular but repeats predictably, so both layouts get the same bits. The 7 identifies a generator with seven bits of memory.
-- `bitRate="40Mbps"` gives each bit our 25 ns slot. `duration="128UI"` sends 128 bits, for a total of 3,200 ns.
-- Other outputs could disturb the trace. Engineers call these potential sources of interference **aggressors**. `aggressorPattern="0"` holds them low, including RX's unused output.
-
-This is a test of one connection. The simulator supplies the bits and models the power supply. A board you could manufacture would need more circuitry.
+The simulator supplies the test bits and models the power supply. A board you could manufacture would need more circuitry.
 
 ## Watch one bit arrive
 
@@ -313,7 +314,7 @@ Keep this folder open. We'll read a few digits from the first file now. **Leave 
 
 We checked what the simulator used. In both results folders, `scope.json` lists `pcb_copper_pour_0` under `referencePcbCopperPourIds`. In `copper-geometry-extraction.json`, that same ID belongs to the bottom copper sheet we drew under the trace.
 
-So the simulation included a reference sheet for the signal. That lets us study the simulated voltage curves here. It doesn't prove that TX's ground pin connects correctly on a physical board. Both captures are marked `candidate-unqualified`. Resolve the warning and verify the ground connection before relying on the layout for hardware.
+So the simulation included a reference sheet for the signal. That lets us study the simulated voltage curves here. It doesn't prove that TX's ground pin connects correctly on a physical board. In both runs, `capture.json` says `candidate-unqualified`. That means these results are preliminary. They haven't been validated for making hardware decisions. Resolve the warning and check the ground connection before relying on the layout for hardware.
 
 </details>
 
@@ -327,6 +328,15 @@ Before we look at RX, let's check the instructions the simulator gave TX. In the
  7 ones  6 zeros the 1 we'll follow
 ```
 
+<details>
+<summary>Why does the first 0 come after seven 1s?</summary>
+
+In this run the generator starts with seven 1s. Look at the oldest two bits in that group of seven. If they match, append a 0. If they differ, append a 1. Drop the oldest bit and repeat with the new group of seven.
+
+The first pair is `11`, so the next bit is 0. After six steps the group is `1000000`. The pair is now `10`, so the next bit is the 1 we're following.
+
+</details>
+
 Seven ones plus six zeros make **13 complete slots**. The next bit, our 1, starts at **13 × 25 = 325 ns**. Now we know what TX sent without having to guess from the voltage at RX.
 
 ### Check what RX saw
@@ -337,7 +347,7 @@ Follow the red line from left to right. It shows just this one bit at RX. Watch 
 
 <OneBit />
 
-The voltage shoots past the supply voltage (**overshoot**) and swings up and down (**ringing**). By the time we sample it, the signal has crossed the 2.0 V high limit several times. The red dot is back inside the yellow band.
+The voltage shoots past the supply voltage (**overshoot**) and swings up and down (**ringing**). By the time we sample it, the signal has crossed the 2.0 V high limit several times. At 15 ns, the red dot is at **1.60 V**. That's inside the yellow band, above 0.8 V and below 2.0 V. We know TX sent a 1, but we can't say for sure how RX would read it.
 
 Here are six points from that curve. You can check any row later by setting the [shared slider](#sample-time) to the time in the first column and reading the red dot on the 180 mm plot.
 
@@ -393,7 +403,7 @@ Both plots start with our example data. You can move the slider right away.
 
 In each folder, follow `channelSimulations` → `simulation_pcb_transient_channel_simulation_0`. The label changes from **Example** to **Your capture** when the file loads. The page reads it in your browser using this experiment's 25 ns slots and TI's input limits.
 
-Start at **15 ns**. Both plots now show the reading at **340 ns** for the bit we followed. The **red curve** follows our bit through the other 125 blue curves. Where the dashed line meets it, the red dot shows the voltage we sampled. Can you see which dot falls inside the yellow band?
+Start at **15 ns**. Both plots show the reading at **340 ns** for the bit we followed. Each caption tells you whether that reading is **High (1)**, **Low (0)** or **Uncertain**. The **red curve** follows our bit through the other 125 blue curves. Where the dashed line meets it, the red dot shows the voltage we sampled. Can you see which dot falls inside the yellow band?
 
 <div id="sample-time" style={{scrollMarginTop: "5rem"}}>
   <CompareEyes />
