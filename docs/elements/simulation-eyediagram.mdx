@@ -3,7 +3,7 @@ title: <simulation.eyediagram />
 description: Choose the channels and time window for a PCB eye diagram.
 ---
 
-`<simulation.eyediagram />` selects the bits to overlay in an eye diagram. Each curve shows how the receiver voltage changes during a bit. See the [interactive comparison](../guides/signal-integrity-simulation.mdx#sample-time) to try different sampling times.
+`<simulation.eyediagram />` selects the bits to overlay in an eye diagram. Each curve shows how the receiver voltage changes during a bit. See the [eye diagrams for two layouts](../guides/signal-integrity-simulation.mdx#sample-time) to compare the same bit at the receiver.
 
 ## Example
 
@@ -23,7 +23,7 @@ export const DataEye = () => (
 )
 ```
 
-One unit interval (UI) lasts one bit. In a 128-bit run, this window skips the first and last bits, leaving 126 curves. The tutorial plots samples from the CLI’s `capture.json` using that same window. Changing this declaration does not reconfigure the tutorial’s plot.
+One unit interval (UI) lasts one bit. In a 128-bit run, this window skips the first and last bits, leaving 126 bits. The tutorial uses the pipeline’s two-UI eye view to show that window of the CLI’s `capture.json`.
 
 ## Properties
 
