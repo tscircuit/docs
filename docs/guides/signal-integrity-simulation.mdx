@@ -5,7 +5,17 @@ description: Simulate a digital signal, read the voltage at the receiving pin, a
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
-export const boardCode = (spacing, simulate = false) => `${simulate ? modelSetup : ""}const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
+export const boardCode = (spacing) => `import { simulation } from "tscircuit"
+
+const inverterIbis = {
+  // Download https://www.ti.com/lit/zip/scem216c and extract sn74lvc1g04.ibs into models/
+  ibisModelUrl: "models/sn74lvc1g04.ibs",
+  ibisComponentName: "LVC1G04_DBV",
+  ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
+  ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
+}
+
+const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
 
 export default () => (
   <board
@@ -28,32 +38,15 @@ export default () => (
       pcbX={${spacing / 2}}
       pinLabels={pins}
     />
-${simulate ? models : ""}    <trace from=".TX > .VCC" to="net.VCC" />
+    <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
+    <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
+    <trace from=".TX > .VCC" to="net.VCC" />
     <trace from=".TX > .GND" to="net.GND" />
     <trace from=".RX > .VCC" to="net.VCC" />
     <trace from=".RX > .GND" to="net.GND" />
     <trace from=".TX > .Y" to=".RX > .A" />
     <copperpour connectsTo="net.GND" layer="bottom" unbroken />
-${simulate ? experiment : ""}  </board>
-)`
-
-export const modelSetup = `import { simulation } from "tscircuit"
-
-const inverterIbis = {
-  // Download https://www.ti.com/lit/zip/scem216c and extract sn74lvc1g04.ibs into models/
-  ibisModelUrl: "models/sn74lvc1g04.ibs",
-  ibisComponentName: "LVC1G04_DBV",
-  ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
-  ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
-}
-
-`
-
-export const models = `    <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
-    <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
-`
-
-export const experiment = `    <simulation.pcbtransientchannelsimulation
+    <simulation.pcbtransientchannelsimulation
       name="DATA_TEST"
       bitRate="40Mbps"
       duration="128UI"
@@ -73,7 +66,8 @@ export const experiment = `    <simulation.pcbtransientchannelsimulation
       startTime="1UI"
       endTime="127UI"
     />
-`
+  </board>
+)`
 
 One chip sends a **1**. A second chip sits at the other end of a strip of copper. Does it receive a clear **1**?
 
@@ -210,7 +204,8 @@ Open the starter file that `tsci init` created, replace its contents with the co
 
 <CircuitPreview
   code={boardCode(180)}
-  codeTabSource={boardCode(180, true)}
+  pcbImageUrl="/img/signal-integrity/pcb-180mm.png"
+  threeDImageUrl="/img/signal-integrity/3d-180mm.png"
   defaultView="pcb"
   verticalStack
   hideCodeTab
@@ -313,7 +308,8 @@ In `index.circuit.tsx`, change just two positions. For TX, change `pcbX={-90}` t
 
 <CircuitPreview
   code={boardCode(10)}
-  codeTabSource={boardCode(10, true)}
+  pcbImageUrl="/img/signal-integrity/pcb-10mm.png"
+  threeDImageUrl="/img/signal-integrity/3d-10mm.png"
   defaultView="pcb"
   splitView={false}
   hideSchematicTab

@@ -128,7 +128,6 @@ const TryInEditorLink = ({ href }: { href: string }) => (
 
 export default function CircuitPreview({
   code,
-  codeTabSource,
   circuitJson,
   pcbImageUrl,
   schematicImageUrl,
@@ -170,8 +169,6 @@ export default function CircuitPreview({
   wrapCode = true,
 }: {
   code?: string
-  /** Complete local example to display and copy when the preview runs a subset. */
-  codeTabSource?: string
   /** Precompiled preview data for APIs newer than the hosted evaluator. */
   circuitJson?: Record<string, unknown>[]
   pcbImageUrl?: string
@@ -475,8 +472,7 @@ export default function CircuitPreview({
   const showSimulationSelector =
     showSimulationGraph && simulationExperimentNames.length > 1
 
-  const currentCode =
-    codeTabSource ?? normalizedFsMap?.[currentFile] ?? normalizedCode
+  const currentCode = normalizedFsMap?.[currentFile] ?? normalizedCode
   const [formattedCode, setFormattedCode] = useState<{
     source: string
     filename: string
@@ -484,7 +480,6 @@ export default function CircuitPreview({
   }>()
 
   useEffect(() => {
-    if (codeTabSource !== undefined) return
     let cancelled = false
     // Load the formatter separately so it does not block the initial preview.
     import("./format-preview-code")
@@ -500,24 +495,20 @@ export default function CircuitPreview({
     return () => {
       cancelled = true
     }
-  }, [currentCode, currentFile, codeTabSource])
+  }, [currentCode, currentFile])
 
   const displayCode =
-    codeTabSource === undefined &&
     formattedCode?.source === currentCode &&
     formattedCode.filename === currentFile
       ? formattedCode.code
       : currentCode.trim()
-  // The hosted editor can only run the preview subset when a separate source is shown.
-  const editorUrl =
-    codeTabSource === undefined &&
-    createCircuitPreviewEditorUrl({
-      code: normalizedCode,
-      fsMap: normalizedFsMap,
-      entrypoint,
-      mainComponentPath,
-      currentFile,
-    })
+  const editorUrl = createCircuitPreviewEditorUrl({
+    code: normalizedCode,
+    fsMap: normalizedFsMap,
+    entrypoint,
+    mainComponentPath,
+    currentFile,
+  })
 
   const renderCodePane = (borderCss = "border-r") => (
     <div className={tw(`flex flex-col flex-1 basis-1/2 min-w-0`)}>
