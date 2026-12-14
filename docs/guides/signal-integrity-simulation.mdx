@@ -78,7 +78,7 @@ export const experiment = `    <simulation.pcbtransientchannelsimulation
 
 One chip sends a **1**. A second chip sits at the other end of a strip of copper. Does it receive a clear **1**?
 
-We'll follow that one signal across a board, check the voltage at the far end, then move the chips closer and try again. You can follow the story here without installing anything. To run the experiment yourself, you'll need a Mac or Linux computer. You won't need a physical board.
+We'll follow that one signal across a board, check the voltage at the far end, then move the chips closer and try again. You can try both layouts right on this page. The interactive plots already contain the results of our simulations. To run the experiment yourself, you'll need a Mac or Linux computer. You won't need a physical board.
 
 ## Give the two chips jobs
 
@@ -99,11 +99,11 @@ The letters `Y` and `A` come from the [chip's pin diagram](https://www.ti.com/pr
 
 ## What travels along the copper?
 
-A single 0 or 1 is a **bit**. To send one, the driver changes an electrical quantity called **voltage**. We measure it in **volts (V)** relative to a shared reference called **ground (GND)**. Think of ground as the zero mark on our ruler.
+A single 0 or 1 is a **bit**. The driver represents each bit with a **voltage**, the electrical difference between two points. We measure it in **volts (V)** relative to a shared reference called **ground (GND)**. Think of ground as the zero mark on our ruler.
 
 Our chips use a 3.3 V power supply. To send a 0, the driver aims for a **low** voltage near 0 V. To send a 1, it aims for a **high** voltage near 3.3 V.
 
-Suppose TX has been sending zeros and now sends a 1. The voltage at RX takes time to rise. Some of the change can reflect back from the end of the trace, like an echo. When it returns, it can push the voltage up or down again. **Signal integrity** is about whether the signal still represents the intended bit clearly when it matters.
+Suppose TX has been sending zeros and now sends a 1. The voltage at RX takes time to rise. When the signal reaches RX, part of it can travel back toward TX, like an echo. If it reflects again at TX, it reaches RX a second time and can push the voltage up or down. **Signal integrity** is about whether the signal still represents the intended bit clearly when it matters.
 
 That gives us two questions. **When should we look? How high is high enough?**
 
@@ -225,7 +225,17 @@ The preview shows the board layout. You’ll run the simulation in your terminal
   hideSchematicTab
 />
 
-Read the example from the top down. Here's how the names in the file match the parts on the board.
+Before you run it, check that these three files are in place. You can leave the other files Bun created alone.
+
+```text
+first-signal/
+├── board.circuit.tsx
+├── models/
+│   └── sn74lvc1g04.ibs
+└── package.json
+```
+
+Here's how the names in the code match the parts on the board.
 
 - **The chip.** A `footprint` is the pattern of copper pads where a chip's pins attach. `sot23_5` gives us five pads. Pin 1 is `NC` (no connection), so it needs no entry in our model map.
 - **The pins.** `ibisPinNameToPortLabel` pairs the pin numbers with names such as `A` and `Y`. `ibisPinNameToModelName` assigns the two 3.3 V models we just found. Both chips use the same file, so each `<simulation.ibismodel>` uses `{...inverterIbis}` to copy in the same settings.
@@ -258,7 +268,17 @@ Simulate DATA_TEST (1 probes)
 Simulation results written to /path/to/first-signal/first-run
 ```
 
-A **probe** is where we observe voltage. Ours is on RX pin A. Open `first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/`. In that folder, `vendor-sources.json` lists the models and `capture.json` contains the probe's readings in time order.
+A **probe** is the point where we observe voltage. Ours is on RX pin A. Open the results folder in your file manager and follow this path.
+
+```text
+first-run/
+└── channelSimulations/
+    └── simulation_pcb_transient_channel_simulation_0/
+        ├── native-ibis-assembly.json    what TX sent
+        └── capture.json                 what RX saw
+```
+
+Keep this folder open. We'll read a few digits from the first file now. **Leave `capture.json` as it is.** Later, you'll select it in the [interactive comparison](#sample-time) to see the voltages plotted for you.
 
 ### Check what TX sent
 
@@ -274,7 +294,9 @@ Seven ones plus six zeros make **13 complete slots**. The next bit, our 1, start
 
 ### Check what RX saw
 
-Our sample comes 15 ns later, at **340 ns**. Here's what happened around that instant.
+Our bit starts at 325 ns. We look **15 ns into the bit**, so the clock in the simulation reads **325 + 15 = 340 ns**. Those are two ways of naming the same instant.
+
+These readings come from our first run. To check any row later, set the slider to the time in the first column. The red dot on the 180 mm plot will show the voltage in the second column.
 
 | Time into this bit | Voltage at RX | What changed |
 | --- | --- | --- |
@@ -309,7 +331,7 @@ Use a fresh folder to keep the first result for comparison.
 ./node_modules/.bin/tsci simulate board.circuit.tsx --output short-run
 ```
 
-At 340 ns in our second run, the same 1 reached **3.30 V**. That's well above the 2.0 V high limit. With less distance to travel, reflections return sooner and the voltage has time to settle in this layout.
+Keep the new `capture.json` in `short-run` so you can tell the two files apart. At 340 ns in our second run, the same 1 reached **3.30 V**. That's well above the 2.0 V high limit. With less distance to travel, reflections return sooner and the voltage has time to settle in this layout.
 
 ## Did that dip happen just once?
 
@@ -319,23 +341,34 @@ We keep a little of the previous and next bit on each sheet. The last block of c
 
 ### Compare the two layouts
 
-The command saves all 128 slots in `capture.json`. This page draws the plots from those readings. Both plots start with our example data. To use your own, select the matching `capture.json` for each layout. You'll find it in `channelSimulations/simulation_pcb_transient_channel_simulation_0/` inside `first-run` (180 mm) or `short-run` (10 mm). The page reads your file in your browser using this experiment's 25 ns slots and TI's input limits.
+Both plots start with our example data. You can move the slider right away.
 
-Start at **15 ns**. The **red curve** follows our bit through the other 125 blue curves. Where the dashed line meets it, the red dot shows the voltage we sampled. Can you see which dot falls inside the yellow band?
+**If you ran the simulations**, use the file picker under each plot. Both files have the same name, so check the folder before you choose.
+
+| Plot | Choose `capture.json` from |
+| --- | --- |
+| 180 mm | `first-run` |
+| 10 mm | `short-run` |
+
+In each folder, follow `channelSimulations` → `simulation_pcb_transient_channel_simulation_0`. The label changes from **Example** to **Your capture** when the file loads. The page reads it in your browser using this experiment's 25 ns slots and TI's input limits.
+
+Start at **15 ns**. Both plots now show the reading at **340 ns** for the bit we followed. The **red curve** follows our bit through the other 125 blue curves. Where the dashed line meets it, the red dot shows the voltage we sampled. Can you see which dot falls inside the yellow band?
 
 <div id="sample-time" style={{scrollMarginTop: "5rem"}}>
   <CompareEyes />
 </div>
 
-1. **Find the start.** The 0 on the bottom axis is the beginning of every bit. Our bit started at 325 ns, so 15 ns on the plot means 340 ns in our capture.
+1. **Find the start.** The 0 on the bottom axis marks the start of each bit. The bit ends at 25 ns. The pieces to either side belong to its neighbors.
 2. **Look at the 180 mm spacing.** The red dot sits at 1.60 V, inside the yellow band between 0.8 V and 2.0 V. At that instant, **31 of 126** readings were too close to call.
 3. **Look at the 10 mm spacing.** The red dot is at 3.30 V. The gap between the high and low curves is wide open. **None of the 126** readings were in the uncertain band.
 
 ### What if we look earlier?
 
+At 10 ns, our long trace was at 1.96 V. Before you move the slider, predict whether the red dot will escape the yellow band.
+
 Move the [shared slider](#sample-time) from 15 ns to **10 ns**. Both dashed lines move together. Use the arrow keys to step one nanosecond at a time.
 
-Our bit on the long trace now reads **1.96 V**. The count falls from 31 to 16 uncertain readings. On the short trace the dot stays near 3.30 V and the count stays at zero. Moving the chips changed the signal itself. Moving the dashed line changed when we looked at it.
+At **1.96 V**, the dot is still inside the band, just 0.04 V below the 2.0 V high limit. The count falls from 31 to 16 uncertain readings. On the short trace the dot stays near 3.30 V and the count stays at zero. Moving the chips changed the signal itself. Moving the dashed line changed when we looked at it.
 
 <details>
 <summary>How can the plot count curves that overlap?</summary>
