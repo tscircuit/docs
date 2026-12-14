@@ -138,95 +138,7 @@ Texas Instruments (TI) publishes a text file that describes how the pins behave 
 
 The two numbers we need are called `Vinl` and `Vinh`. Look for them in the input model for the pin and supply voltage you’re using.
 
-Here’s an input model from <a href="/models/ibis/ripple_rx.ibs" download="ripple_rx.ibs">ripple_rx.ibs</a>. We invented the chip and values to show how an IBIS file works. We'll use TI’s model for the board.
-
-```text
-[Model] Sense33
-Model_type Input
-Vinl = 0.9V
-Vinh = 2.3V
-C_comp  2pF  NA  NA
-[Voltage Range] 3.3V NA NA
-```
-
-For this fictional input, `Vinl` says a voltage up to 0.9 V counts as low. `Vinh` says a voltage of at least 2.3 V counts as high.
-
-<details>
-<summary>How do I find this model starting from a pin number?</summary>
-
-Open the receiver file in a text editor. Words in brackets start sections. A vertical bar (`|`) starts a comment.
-
-The file begins by naming the chip. Its **package** is the case and the pins that connect it to the board. Skip the package measurements for now and look for pin 1.
-
-```text
-[IBIS Ver] 4.2
-[File Name] ripple_rx.ibs
-[File Rev] 1.0
-[Source] Fictional teaching example. All values are invented.
-[Component] Ripple_RX
-[Manufacturer] Example Logic
-[Package]
-|       typ      min    max
-R_pkg   0.04     NA     NA
-L_pkg   1.2nH    NA     NA
-C_pkg   0.3pF    NA     NA
-[Pin] signal_name model_name
-1     IN          InputChoice
-2     VDD         POWER
-3     VSS         GND
-```
-
-Read across the first row under `[Pin]`. The number is **1**, the pin's name is **IN**, and the last column points to **InputChoice**. Search for that name further down the file.
-
-```text
-[Model Selector] InputChoice
-Sense18    Use with a 1.8 V supply
-Sense33    Use with a 3.3 V supply
-```
-
-The same pin works at two supply voltages. If we power this chip at 3.3 V, which model should we read? The second row points to `Sense33`. That takes us to the `[Model] Sense33` section above.
-
-Try looking up `Sense18` in the download. The limits change even though the pin number stays the same.
-
-</details>
-
-The <a href="/models/ibis/ripple_tx.ibs" download="ripple_tx.ibs">transmitter file (ripple_tx.ibs)</a> describes the other end of the trace. You can download it now or open the example below.
-
-<details>
-<summary>What does an output model look like inside ripple_tx.ibs?</summary>
-
-This time pin 1 sends the signal. Its last column takes us straight to `Drive33` because this file offers just one supply voltage.
-
-```text
-[Pin] signal_name model_name
-1     OUT         Drive33
-2     VDD         POWER
-3     VSS         GND
-|
-[Model] Drive33
-Model_type Output
-Vmeas = 1.65V
-C_comp  3pF  NA  NA
-[Voltage Range] 3.3V NA NA
-[Pulldown]
-| volts  current
--3.3    -0.132   NA  NA
- 0       0       NA  NA
- 3.3     0.132   NA  NA
- 6.6     0.264   NA  NA
-```
-
-Here `Vmeas` marks the voltage where we measure the timing of an output transition.
-
-An output has a different job. To raise the voltage, the driver pushes electric charge onto the trace. To lower it, the driver draws charge away. The rate at which charge flows is called **current**.
-
-Look at `[Pulldown]`. The first two columns pair a voltage with a current. For example, at 3.3 V this invented driver can draw 0.132 amperes. The remaining columns say `NA` because we supplied only typical values. The rest of the file describes how the output pulls the voltage up and how quickly it switches.
-
-</details>
-
-### Choose the limits for our board
-
-Our two chips are **SN74LVC1G04DBV** inverters from TI. That's the part number, and the last three letters identify the package. We'll use the 3.3 V input model for pin 2 (`A`) and the output model for pin 4 (`Y`). Here are the input limits for **our board**.
+Our two chips are **SN74LVC1G04DBV** inverters from TI. That's the part number, and the last three letters identify the **package**, the case and pins that connect the chip to the board. We'll use the 3.3 V input model for pin 2 (`A`) and the output model for pin 4 (`Y`). Here are the input limits for **our board**.
 
 | Voltage at RX | What the model tells us |
 | --- | --- |
@@ -267,13 +179,17 @@ bun add tscircuit@0.0.3341 @tscircuit/cli@0.1.2505
 Now download [TI's model archive](https://www.ti.com/lit/zip/scem216c) and unpack the one file we need. On Ubuntu, if either command is missing, install it with `sudo apt install curl unzip`.
 
 ```bash
-curl -fsSL https://www.ti.com/lit/zip/scem216c -o scem216c.zip
-unzip -n -j scem216c.zip 'SN74LVC1G04_IBIS/sn74lvc1g04.ibs' -d models
+if curl -fsSL https://www.ti.com/lit/zip/scem216c -o scem216c.zip &&
+   unzip -tq scem216c.zip >/dev/null 2>&1; then
+  unzip -n -j scem216c.zip 'SN74LVC1G04_IBIS/sn74lvc1g04.ibs' -d models
+else
+  echo "Could not get a valid ZIP. Use the browser download below."
+fi
 ```
 
 You should now have `models/sn74lvc1g04.ibs`. If the download fails or the file won’t unzip, open [TI’s part page](https://www.ti.com/product/SN74LVC1G04) in a browser and search for “IBIS”. Download the model there, extract the ZIP, then place `sn74lvc1g04.ibs` inside a `models` folder in `first-signal`. If the model is unavailable, you can still follow the rest of the story using the example plots.
 
-To check the limits yourself, open the extracted file. Find the DBV component, read across pin 2, then follow the 3.3 V choice to its input model. You should find the same low and high limits as in the table above. Leave the two Ripple practice files out of this project.
+To check the limits yourself, open the extracted file. Find the DBV component, read across pin 2, then follow the 3.3 V choice to its input model. You should find the same low and high limits as in the table above. If you’re unsure how to follow a pin to its model, [walk through two small IBIS files](#read-an-ibis-file).
 
 ## Build the long connection
 
@@ -353,7 +269,7 @@ Run this from `first-signal`. The `./node_modules/.bin/` part selects the copy o
 ./node_modules/.bin/tsci simulate board.circuit.tsx --output first-run
 ```
 
-First the router finds a path for the trace. Then ngspice calculates the voltages. During routing, you may see `Could not save autorouting paths` with `.TX > port.GND`. Here `port` means a connection point. The warning concerns saving the route to TX's ground pin. We saw it on both runs.
+First the router finds a path for the trace. Then ngspice calculates the voltages. During routing, you may see `Could not save autorouting paths` with `.TX > port.GND`. Here `port` means a connection point. The warning concerns saving the route to TX's ground pin. We saw it on this layout.
 
 Let the command finish. Look for these lines at the end. The path will start with your own project folder.
 
@@ -377,9 +293,9 @@ Keep this folder open. We'll read a few digits from the first file now. **Leave 
 <details>
 <summary>Did the ground warning leave the simulation without a return path?</summary>
 
-We checked what the simulator used. In both results folders, `scope.json` lists `pcb_copper_pour_0` under `referencePcbCopperPourIds`. In `copper-geometry-extraction.json`, that same ID belongs to the bottom copper sheet we drew under the trace.
+We checked what the simulator used. In the results folder, `scope.json` lists `pcb_copper_pour_0` under `referencePcbCopperPourIds`. In `copper-geometry-extraction.json`, that same ID belongs to the bottom copper sheet we drew under the trace.
 
-So the simulation included a reference sheet for the signal. That lets us study the simulated voltage curves here. It doesn't prove that TX's ground pin connects correctly on a physical board. In both runs, `capture.json` says `candidate-unqualified`. That means these results are preliminary. They haven't been validated for making hardware decisions. Resolve the warning and check the ground connection before relying on the layout for hardware.
+So the simulation included a reference sheet for the signal. That lets us study the simulated voltage curves here. It doesn't prove that TX's ground pin connects correctly on a physical board. Here `capture.json` says `candidate-unqualified`. That means these results are preliminary. They haven't been validated for making hardware decisions. Resolve the warning and check the ground connection before relying on the layout for hardware.
 
 </details>
 
@@ -425,7 +341,7 @@ Here are six points from that curve. You can check any row later by setting the 
 | 12 ns | 5.45 V | It has bounced back up. |
 | **15 ns** | **1.60 V** | **We sample inside the uncertain range.** |
 
-The 2.0 V limit tells us what counts as high. It doesn't tell us how much voltage the chip can withstand. At 6 ns the curve is still rising. The highest point shown is about **6.38 V at 6.25 ns**. Why can the curve go so far above 3.3 V? A **clamp** can limit a voltage spike by diverting current. We checked the receiver input in both runs’ `solver/simulation.cir` files. The ground clamp responds to negative voltages, but the clamp to the positive supply carries zero current throughout its modeled range. So that clamp never cuts off the positive spike in this simulation.
+The 2.0 V limit tells us what counts as high. It doesn't tell us how much voltage the chip can withstand. At 6 ns the curve is still rising. The highest point shown is about **6.38 V at 6.25 ns**. Why can the curve go so far above 3.3 V? A **clamp** can limit a voltage spike by diverting current. We checked the receiver input in this run’s `solver/simulation.cir` file. The ground clamp responds to negative voltages, but the clamp to the positive supply carries zero current throughout its modeled range. So that clamp never cuts off the positive spike in this simulation.
 
 Treat the peak as a reason to investigate. Check the [manufacturer's voltage limits](https://www.ti.com/product/SN74LVC1G04) before drawing conclusions about a real board.
 
@@ -528,3 +444,91 @@ The exact voltages can vary with routing and software versions. If the command s
 :::tip
 The results folder includes copies of the IBIS files. Check the chip maker's terms before sharing it.
 :::
+
+## Read an IBIS file
+
+Here’s an input model from <a href="/models/ibis/ripple_rx.ibs" download="ripple_rx.ibs">ripple_rx.ibs</a>. We invented the chip and values to show how an IBIS file works. These practice files are separate from the TI model used in the simulation.
+
+```text
+[Model] Sense33
+Model_type Input
+Vinl = 0.9V
+Vinh = 2.3V
+C_comp  2pF  NA  NA
+[Voltage Range] 3.3V NA NA
+```
+
+For this fictional input, `Vinl` says a voltage up to 0.9 V counts as low. `Vinh` says a voltage of at least 2.3 V counts as high.
+
+<details>
+<summary>How do I find this model starting from a pin number?</summary>
+
+Open the receiver file in a text editor. Words in brackets start sections. A vertical bar (`|`) starts a comment.
+
+The file begins by naming the chip. Its **package** is the case and the pins that connect it to the board. Skip the package measurements for now and look for pin 1.
+
+```text
+[IBIS Ver] 4.2
+[File Name] ripple_rx.ibs
+[File Rev] 1.0
+[Source] Fictional teaching example. All values are invented.
+[Component] Ripple_RX
+[Manufacturer] Example Logic
+[Package]
+|       typ      min    max
+R_pkg   0.04     NA     NA
+L_pkg   1.2nH    NA     NA
+C_pkg   0.3pF    NA     NA
+[Pin] signal_name model_name
+1     IN          InputChoice
+2     VDD         POWER
+3     VSS         GND
+```
+
+Read across the first row under `[Pin]`. The number is **1**, the pin's name is **IN**, and the last column points to **InputChoice**. Search for that name further down the file.
+
+```text
+[Model Selector] InputChoice
+Sense18    Use with a 1.8 V supply
+Sense33    Use with a 3.3 V supply
+```
+
+The same pin works at two supply voltages. If we power this chip at 3.3 V, which model should we read? The second row points to `Sense33`. That takes us to the `[Model] Sense33` section above.
+
+Try looking up `Sense18` in the download. The limits change even though the pin number stays the same.
+
+</details>
+
+The <a href="/models/ibis/ripple_tx.ibs" download="ripple_tx.ibs">transmitter file (ripple_tx.ibs)</a> describes the other end of the trace. You can download it now or open the example below.
+
+<details>
+<summary>What does an output model look like inside ripple_tx.ibs?</summary>
+
+This time pin 1 sends the signal. Its last column takes us straight to `Drive33` because this file offers just one supply voltage.
+
+```text
+[Pin] signal_name model_name
+1     OUT         Drive33
+2     VDD         POWER
+3     VSS         GND
+|
+[Model] Drive33
+Model_type Output
+Vmeas = 1.65V
+C_comp  3pF  NA  NA
+[Voltage Range] 3.3V NA NA
+[Pulldown]
+| volts  current
+-3.3    -0.132   NA  NA
+ 0       0       NA  NA
+ 3.3     0.132   NA  NA
+ 6.6     0.264   NA  NA
+```
+
+Here `Vmeas` marks the voltage where we measure the timing of an output transition.
+
+An output has a different job. To raise the voltage, the driver pushes electric charge onto the trace. To lower it, the driver draws charge away. The rate at which charge flows is called **current**.
+
+Look at `[Pulldown]`. The first two columns pair a voltage with a current. For example, at 3.3 V this invented driver can draw 0.132 amperes. The remaining columns say `NA` because we supplied only typical values. The rest of the file describes how the output pulls the voltage up and how quickly it switches.
+
+</details>
