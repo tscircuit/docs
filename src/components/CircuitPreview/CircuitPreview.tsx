@@ -508,13 +508,16 @@ export default function CircuitPreview({
     formattedCode.filename === currentFile
       ? formattedCode.code
       : currentCode.trim()
-  const editorUrl = createCircuitPreviewEditorUrl({
-    code: normalizedCode,
-    fsMap: normalizedFsMap,
-    entrypoint,
-    mainComponentPath,
-    currentFile,
-  })
+  // The hosted editor can only run the preview subset when a separate source is shown.
+  const editorUrl =
+    codeTabSource === undefined &&
+    createCircuitPreviewEditorUrl({
+      code: normalizedCode,
+      fsMap: normalizedFsMap,
+      entrypoint,
+      mainComponentPath,
+      currentFile,
+    })
 
   const renderCodePane = (borderCss = "border-r") => (
     <div className={tw(`flex flex-col flex-1 basis-1/2 min-w-0`)}>

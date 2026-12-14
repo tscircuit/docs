@@ -3,6 +3,7 @@ import examples from "./samples.json"
 
 // The guide's 40 Mbps experiment, resampled every quarter nanosecond.
 // The bundled examples use the same grid, in microvolts, one row per bit.
+const trackedSlot = 13
 const ui = 25
 const low = 0.8
 const high = 2
@@ -45,7 +46,7 @@ function plot(values: number[]) {
   })
 }
 
-export default function SignalEye({ spacing }: { spacing: 180 | 10 }) {
+function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
   const [example] = useState(() =>
     examples[spacing].flatMap((row) =>
       row.split(",").map((n) => Number(n) / 1e6),
@@ -53,20 +54,21 @@ export default function SignalEye({ spacing }: { spacing: 180 | 10 }) {
   )
   const [local, setLocal] = useState<number[]>()
   const [error, setError] = useState(false)
-  const [sample, setSample] = useState(15)
   const values = local ?? example
   const curves = useMemo(() => plot(values), [values])
-  const bit = values[(13 * ui + sample) * ticks]
+  const bit = values[(trackedSlot * ui + sample) * ticks]
   const uncertain = curves.filter(({ start }) => {
     const v = values[start + sample * ticks]
     return v > low && v < high
   }).length
   return (
-    <figure style={{ margin: "1rem 0", padding: "0.5rem" }}>
+    <figure style={{ margin: 0, minWidth: 0, padding: "0.5rem" }}>
       <figcaption aria-live="polite">
-        <strong>{local ? "Your capture" : `Example · ${spacing} mm`}</strong> ·{" "}
-        {uncertain} of 126 uncertain at {sample} ns · RX at {325 + sample} ns
-        reads {bit.toFixed(2)} V
+        <strong>
+          {spacing} mm · {local ? "Your capture" : "Example"}
+        </strong>{" "}
+        · {uncertain} of 126 uncertain at {sample} ns · RX at{" "}
+        {trackedSlot * ui + sample} ns reads {bit.toFixed(2)} V
       </figcaption>
       <svg
         viewBox="0 0 720 470"
@@ -84,6 +86,10 @@ export default function SignalEye({ spacing }: { spacing: 180 | 10 }) {
         </text>
         <text x="665" y="28" textAnchor="end" fill="#ae321c">
           Our bit · {bit.toFixed(2)} V
+        </text>
+        <rect x="255" y="6" width="165" height="30" rx="5" fill="#ffe59a" />
+        <text x="337" y="28" textAnchor="middle">
+          Uncertain
         </text>
         <rect
           x="80"
@@ -112,10 +118,18 @@ export default function SignalEye({ spacing }: { spacing: 180 | 10 }) {
           </g>
         ))}
         <g fill="none" stroke="#195c9b" strokeWidth="1.5" strokeOpacity=".18">
-          {curves.map(({ start, points }) => (
-            <polyline key={start} points={points} />
-          ))}
+          {curves
+            .filter(({ start }) => start !== trackedSlot * ui * ticks)
+            .map(({ start, points }) => (
+              <polyline key={start} points={points} />
+            ))}
         </g>
+        <polyline
+          points={curves[trackedSlot - 1].points}
+          fill="none"
+          stroke="#be3623"
+          strokeWidth="3.5"
+        />
         <path
           d={`M${x(sample)} 48v350`}
           stroke="#183451"
@@ -134,22 +148,9 @@ export default function SignalEye({ spacing }: { spacing: 180 | 10 }) {
           Time from the start of each bit (ns)
         </text>
       </svg>
-      <label>
-        Sample at {sample} ns{" "}
-        <input
-          style={{ width: "100%", display: "block" }}
-          aria-label={`Sample time for ${spacing} mm spacing`}
-          aria-valuetext={`${sample} nanoseconds`}
-          type="range"
-          min={0}
-          max={24}
-          value={sample}
-          onChange={(e) => setSample(Number(e.target.value))}
-        />
-      </label>
       <div>
         <label>
-          Use your capture.json{" "}
+          Use your {spacing} mm capture.json{" "}
           <input
             style={{ maxWidth: "100%" }}
             type="file"
@@ -185,5 +186,38 @@ export default function SignalEye({ spacing }: { spacing: 180 | 10 }) {
         </p>
       )}
     </figure>
+  )
+}
+
+export default function CompareEyes() {
+  const [sample, setSample] = useState(15)
+  return (
+    <div>
+      <label>
+        Sample both layouts at <strong>{sample} ns</strong>{" "}
+        <input
+          style={{ width: "100%", display: "block" }}
+          aria-label="Sample time for both layouts"
+          aria-valuetext={`${sample} nanoseconds`}
+          type="range"
+          min={0}
+          max={24}
+          value={sample}
+          onChange={(e) => setSample(Number(e.target.value))}
+        />
+      </label>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 310px), 1fr))",
+          gap: "0.75rem",
+        }}
+      >
+        <SignalEye spacing={180} sample={sample} />
+        <SignalEye spacing={10} sample={sample} />
+      </div>
+    </div>
   )
 }
