@@ -94,9 +94,9 @@ In `first-run/channelSimulations/<id>/`, open `native-ibis-assembly.json` for th
 
 TX switches high at 325 ns. Sample RX 15 ns later, at **340 ns**. TI’s `LVC1G04_IN_33` model specifies a low at or below 0.8 V and a high at or above 2.0 V. The shaded band between those thresholds marks uncertain readings.
 
-![With 180 mm spacing, ringing brings RX down to 1.60 V at 340 ns.](/img/signal-integrity/voltage-180mm.png)
+![With 180 mm spacing, ringing brings RX down to 1.67 V at 340 ns.](/img/signal-integrity/voltage-180mm.png)
 
-At 180 mm, reflections cause the voltage to cross the high threshold several times. The sample lands at **1.60 V**, inside the uncertain range.
+At 180 mm, reflections cause the voltage to cross the high threshold several times. The sample lands at **1.67 V**, inside the uncertain range.
 
 Change TX’s `pcbX` to `-5` and RX’s to `5` to reduce the spacing to 10 mm. Keep the same test pattern and save the results separately.
 
