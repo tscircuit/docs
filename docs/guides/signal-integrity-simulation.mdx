@@ -205,7 +205,7 @@ echo '{"private":true}' > package.json
 bun add tscircuit@0.0.3341 @tscircuit/cli@0.1.2505
 ```
 
-Now download [TI's model archive](https://www.ti.com/lit/zip/scem216c) and unpack the one file we need.
+Now download [TI's model archive](https://www.ti.com/lit/zip/scem216c) and unpack the one file we need. On Ubuntu, if either command is missing, install it with `sudo apt install curl unzip`.
 
 ```bash
 curl -fsSL https://www.ti.com/lit/zip/scem216c -o scem216c.zip
@@ -240,7 +240,7 @@ Here’s another line from the same file. It tells the simulator how TX behaves 
 
 Before you copy the full design, picture the two chips on the board. The center is zero. `pcbX` tells us how far left or right to place a chip, in millimeters. TX sits at −90 and RX at +90. That puts 180 mm between them.
 
-- **The board.** `layers={2}` gives us top and bottom copper layers. `fabricatorPreset` sets the **stackup**, the layers and distances between them. The `<copperpour>` creates the bottom ground sheet. `unbroken` tells the router to keep other signals from cutting across it.
+- **The board.** `layers={2}` gives us top and bottom copper layers. `fabricatorPreset` sets the **stackup**, the layers and distances between them. The `<copperpour>` creates the bottom ground sheet. The **router** chooses paths for the traces. `unbroken` tells it to keep other signals from cutting across that sheet.
 - **The chips.** A `footprint` is the pattern of copper pads where the pins attach. `sot23_5` has five pads. `ibisPinNameToPortLabel` pairs pin numbers with names such as `A` and `Y`. `ibisPinNameToModelName` assigns the two 3.3 V models we found. Pin 1 is `NC` (no connection), so we leave it out of the model map.
 - **Power.** A *net* is a group of points meant to be connected. `net.VCC` joins the positive supply pins (3.3 V here). `net.GND` joins the ground pins.
 
@@ -253,7 +253,7 @@ What if a 1 follows another 1 instead of a 0? To see both cases, we'll send a mi
 - `bitRate="40Mbps"` gives each bit our 25 ns slot. `duration="128UI"` sends 128 bits, for a total of 3,200 ns.
 - Other outputs could disturb the trace. Engineers call these potential sources of interference **aggressors**. `aggressorPattern="0"` holds them low, including RX's unused output.
 
-The last tag, `simulation.eyediagram`, selects the part of the recording we'll use to compare many bits in one picture. First, we'll look at just one bit.
+An **eye diagram** stacks the voltage curves for many bits on top of each other so we can compare them. The last tag, `simulation.eyediagram`, describes which bits to include. We’ll start with one curve so you can see where it comes from.
 
 ### Save the complete design
 
@@ -282,15 +282,15 @@ The simulator supplies the test bits and models the power supply. A board you co
 
 ## Watch one bit arrive
 
-You may see `Could not save autorouting paths` with `.TX > port.GND`. We saw this warning on both runs. It concerns saving the route to TX's ground pin. Let the command finish, then check whether it produced the files below.
-
 Run this from `first-signal`. The `./node_modules/.bin/` part selects the copy of `tsci` you just installed. Let the command create `first-run`.
 
 ```bash
 ./node_modules/.bin/tsci simulate board.circuit.tsx --output first-run
 ```
 
-The program chooses a path for the copper trace (**routing**) and runs ngspice. Look for these lines at the end. The path will start with your own project folder.
+First the router finds a path for the trace. Then ngspice calculates the voltages. During routing, you may see `Could not save autorouting paths` with `.TX > port.GND`. Here `port` means a connection point. The warning concerns saving the route to TX's ground pin. We saw it on both runs.
+
+Let the command finish. Look for these lines at the end. The path will start with your own project folder.
 
 ```text
 Simulate DATA_TEST (1 probes)
@@ -360,7 +360,7 @@ Here are six points from that curve. You can check any row later by setting the 
 | 12 ns | 5.45 V | It has bounced back up. |
 | **15 ns** | **1.60 V** | **We sample inside the uncertain range.** |
 
-The 2.0 V limit tells us what counts as high. It doesn't tell us how much voltage the chip can withstand. A simulated peak like 6.10 V warrants checking the [manufacturer's voltage limits](https://www.ti.com/product/SN74LVC1G04) before drawing conclusions about a real board.
+The 2.0 V limit tells us what counts as high. It doesn't tell us how much voltage the chip can withstand. At 6 ns the curve is still rising. The highest point shown is about **6.38 V at 6.25 ns**. Check the [manufacturer's voltage limits](https://www.ti.com/product/SN74LVC1G04) before drawing conclusions about a real board.
 
 Would this same 1 arrive more clearly if it had less distance to travel?
 
@@ -382,13 +382,13 @@ Use a fresh folder to keep the first result for comparison.
 ./node_modules/.bin/tsci simulate board.circuit.tsx --output short-run
 ```
 
-Keep the new `capture.json` in `short-run` so you can tell the two files apart. At 340 ns in our second run, the same 1 reached **3.30 V**. That's well above the 2.0 V high limit. With less distance to travel, reflections return sooner and the voltage has time to settle in this layout.
+Keep the new `capture.json` in `short-run` so you can tell the two files apart. At 340 ns in our second run, the same 1 reached **3.30 V**. That's well above the 2.0 V high limit. Each echo has to travel from RX back to TX and then to RX again. A shorter trace cuts the time for that round trip. In this layout the echoes arrive close together while the voltage is still rising, and by 15 ns the swings have died away.
 
 ## Did that dip happen just once?
 
 Take the voltage curve for that one bit and draw it on transparent paper. Do the same for each of the other bits. Stack the sheets so that every bit starts at 0 ns. The gap between the high and low curves often looks like an eye. The whole picture is an **eye diagram**.
 
-We keep a little of the previous and next bit on each sheet. The last block of code, `simulation.eyediagram`, describes which channel to plot (`DATA`) and what stretch of time to use. We skip the first bit and stop before the last, so every bit has both neighbors. From `1UI` up to `127UI` we get **126 curves**.
+We keep a little of the previous and next bit on each sheet. The last block of code, `simulation.eyediagram`, describes which channel to plot (`DATA`) and what stretch of time to use. We skip the first bit and stop before the last, so every bit has both neighbors. From `1UI` up to `127UI` we get **126 curves**. The plots on this page use that same fixed window. Editing the tag in your own file won’t change the plots’ settings.
 
 ### Compare the two layouts
 

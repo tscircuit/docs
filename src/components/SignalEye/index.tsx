@@ -117,7 +117,11 @@ function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
         </text>
         {[-1, 0, low, high, 3.3, 5, 6.5].map((v) => (
           <g key={v}>
-            <path d={`M80 ${y(v)}h585`} stroke="#ccd4de" />
+            <path
+              d={`M80 ${y(v)}h585`}
+              stroke={v === 3.3 ? "#627893" : "#ccd4de"}
+              strokeDasharray={v === 3.3 ? "6 4" : undefined}
+            />
             <text x="66" y={y(v) + 5} textAnchor="end">
               {v}
             </text>
@@ -249,7 +253,7 @@ export function OneBit() {
     .join(" ")
   return (
     <svg
-      viewBox="0 0 720 425"
+      viewBox="0 0 748 425"
       role="img"
       style={{ background: "white", width: "100%", display: "block" }}
       fontSize={21}
@@ -269,6 +273,12 @@ export function OneBit() {
       <text x="64" y="29">
         RX voltage (V)
       </text>
+      <text x="676" y={y(high) - 8}>
+        High
+      </text>
+      <text x="676" y={y(low) + 22}>
+        Low
+      </text>
       {[0, low, high, 3.3, 5, 6].map((v) => (
         <g key={v}>
           <path
@@ -276,8 +286,8 @@ export function OneBit() {
             stroke={v === 3.3 ? "#627893" : "#cad5e0"}
             strokeDasharray={v === 3.3 ? "6 4" : undefined}
           />
-          <text x="52" y={y(v) + 6} textAnchor="end">
-            {v}
+          <text x="58" y={y(v) + 6} textAnchor="end">
+            {v === 3.3 ? "3.3 V" : v}
           </text>
         </g>
       ))}
