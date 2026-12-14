@@ -69,18 +69,15 @@ export default () => (
   </board>
 )`
 
-One chip sends a **1**. A second chip sits at the other end of a strip of copper. Does it receive a clear **1**?
+One chip sends a **1**. Does the chip at the other end of the trace receive a clear **1**?
 
 We'll follow that one signal across a board, check the voltage at the far end, then move the chips closer and try again. You can follow along using the voltage traces and eye diagrams from our two runs. To run the experiment yourself, you'll need a Mac or Linux computer. You won't need a physical board.
 
-## Give the two chips jobs
+## From transmitter to receiver
 
-A **printed circuit board (PCB)** holds electronic parts and connects them with thin strips of copper called **traces**. Each little metal contact on a chip is a **pin**. A signal can leave a chip through an **output** pin and enter another chip through an **input** pin.
+We connect two identical chips with a single trace. It runs from the output of the **transmitter (TX)** to the input of the **receiver (RX)**.
 
-We have two copies of the same chip. We'll name them after their jobs on this trace.
-
-- The **transmitter (TX)** sends the signal. The part of the chip that changes the voltage on its output pin is the **driver**.
-- The **receiver (RX)** is the chip at the other end. We want to know what voltage reaches its input pin.
+The **driver** inside TX changes the voltage on pin 4. We’ll check what reaches pin 2 on RX.
 
 ```text
  Transmitter (TX)                         Receiver (RX)
