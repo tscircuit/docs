@@ -136,36 +136,88 @@ We've decided when to look. How close to 3.3 V does the signal have to get for R
 
 Texas Instruments (TI) publishes a text file that describes how the pins behave electrically. It uses a format called **IBIS**, short for **Input/Output Buffer Information Specification**. A *buffer* here is the circuitry just inside a pin that drives or senses a signal. A *model* is a description of that behavior that a simulator can use.
 
-### Follow a pin through an IBIS file
+### Read a receiver file
 
-One file can describe several versions of a chip and several supply voltages. How do you find the right input? Think of each section as pointing to the next one.
+Let's open two small IBIS files. We made up the chips and the electrical values so you can practice reading the format. Both files use IBIS 4.2 syntax. The examples below come straight from those files. We'll use TI's own model for the simulation.
 
-Here's a **fictional example**. We invented a chip called Pebble and gave it an input called DATA. This sketch shows how to follow the names. You won't need to save it or type it into the simulator.
+<a href="/models/ibis/ripple_rx.ibs" download="ripple_rx.ibs">Download ripple_rx.ibs</a> and open it in a text editor, or follow the sections below. Words in brackets start sections. A vertical bar (`|`) starts a comment.
+
+The file begins by naming the chip. Its **package** is the case and the pins that connect it to the board. Skip the package measurements for now and look for pin 1.
 
 ```text
-[Component]       Pebble
-                    ↓
-[Pin]             Pin 6 is DATA. Follow the name DataInput.
-                    ↓
-[Model Selector]  DataInput offers two choices.
-                    ├── 1.8 V → DataInput_A
-                    └── 3.3 V → DataInput_B
-                                     ↓
-[Model]           DataInput_B describes the input at 3.3 V.
-                    ├── Vinl gives the highest guaranteed low.
-                    └── Vinh gives the lowest guaranteed high.
+[IBIS Ver] 4.2
+[File Name] ripple_rx.ibs
+[File Rev] 1.0
+[Source] Fictional teaching example. All values are invented.
+[Component] Ripple_RX
+[Manufacturer] Example Logic
+[Package]
+|       typ      min    max
+R_pkg   0.04     NA     NA
+L_pkg   1.2nH    NA     NA
+C_pkg   0.3pF    NA     NA
+[Pin] signal_name model_name
+1     IN          InputChoice
+2     VDD         POWER
+3     VSS         GND
 ```
 
-If Pebble uses a 3.3 V supply, which set of limits should we read? Follow the lower branch to `DataInput_B`. Choosing `DataInput_A` would give us limits for a different supply, even though the pin is the same.
+Read across the first row under `[Pin]`. The number is **1**, the pin's name is **IN**, and the last column points to **InputChoice**. Search for that name further down the file.
 
-### Apply that lookup to our receiver
+```text
+[Model Selector] InputChoice
+Sense18    Use with a 1.8 V supply
+Sense33    Use with a 3.3 V supply
+```
 
-Back on our board, RX uses pin **2** for input **A**. Once you download [TI's model](https://www.ti.com/lit/zip/scem216c) in the next step, you can follow along in a text editor. Words in square brackets mark sections. Lines starting with `|` are comments.
+The same pin works at two supply voltages. If we power this chip at 3.3 V, which model should we read? The second row points to `Sense33`. Find that name after `[Model]`.
 
-1. **Choose the package.** A package is the physical case and arrangement of pins. Find the `[Component]` for the DBV package used on our board.
-2. **Find the input.** In its `[Pin]` table, read across from pin 2. The name next to A tells you which list of models to look up.
-3. **Choose the voltage.** Find that list under `[Model Selector]` and follow the 3.3 V choice to its `[Model]` section.
-4. **Read the limits.** Look for `Vinl` and `Vinh`. Here's what those values mean for our receiver.
+```text
+[Model] Sense33
+Model_type Input
+Vinl = 0.9V
+Vinh = 2.3V
+C_comp  2pF  NA  NA
+[Voltage Range] 3.3V NA NA
+```
+
+For this fictional input, `Vinl` says a voltage up to 0.9 V counts as low. `Vinh` says a voltage of at least 2.3 V counts as high. Try looking up `Sense18` in the download. The limits change even though the pin number stays the same.
+
+The <a href="/models/ibis/ripple_tx.ibs" download="ripple_tx.ibs">transmitter file (ripple_tx.ibs)</a> describes the other end of the trace. You can download it now or open the example below.
+
+<details>
+<summary>What does an output model look like inside ripple_tx.ibs?</summary>
+
+This time pin 1 sends the signal. Its last column takes us straight to `Drive33` because this file offers just one supply voltage.
+
+```text
+[Pin] signal_name model_name
+1     OUT         Drive33
+2     VDD         POWER
+3     VSS         GND
+|
+[Model] Drive33
+Model_type Output
+Vmeas = 1.65V
+C_comp  3pF  NA  NA
+[Voltage Range] 3.3V NA NA
+[Pulldown]
+| volts  current
+-3.3    -0.132   NA  NA
+ 0       0       NA  NA
+ 3.3     0.132   NA  NA
+ 6.6     0.264   NA  NA
+```
+
+An output has a different job. To raise the voltage, the driver pushes electric charge onto the trace. To lower it, the driver draws charge away. The rate at which charge flows is called **current**.
+
+Look at `[Pulldown]`. The first two columns pair a voltage with a current. For example, at 3.3 V this invented driver can draw 0.132 amperes. The remaining columns say `NA` because we supplied only typical values. The rest of the file describes how the output pulls the voltage up and how quickly it switches.
+
+</details>
+
+### Choose the limits for our board
+
+Our two chips are **SN74LVC1G04DBV** inverters from TI. That's the part number, and the last three letters identify the package. We'll use the 3.3 V input model for pin 2 (`A`) and the output model for pin 4 (`Y`). Here are the input limits for **our board**.
 
 | Voltage at RX | What the model tells us |
 | --- | --- |
@@ -175,15 +227,11 @@ Back on our board, RX uses pin **2** for input **A**. Once you download [TI's mo
 
 Now we have a test. At 15 ns, we want to see **at least 2.0 V** for the 1 we're sending. A reading between the two limits will leave us unsure.
 
-For TX, follow the same path from output **Y** on pin **4**. This time the 3.3 V choice leads to a model of the driver. The runnable example below already includes the correct model names for both pins.
-
-How does the driver raise the voltage on the trace? It pushes electric charge onto it. To lower the voltage, it draws charge away. The rate at which charge flows is called **current**. TI's `[Pullup]` and `[Pulldown]` tables tell the simulator how much current the driver can supply or draw at different voltages. `[Ramp]` describes how quickly the output changes.
-
 ## Set up the experiment
 
 If you’re reading along without running the simulation, skip ahead to [the board](#build-the-long-connection).
 
-Open a terminal, the app where you type commands. Install [Bun](https://bun.sh/) to run the code and [ngspice](https://ngspice.sourceforge.io/download.html) to calculate how the voltage changes over time. For ngspice, use `brew install ngspice` on macOS with Homebrew or `sudo apt install ngspice` on Ubuntu.
+Open a terminal, the app where you type commands. Follow the [Bun installation steps](https://bun.sh/docs/installation) to install the program that runs our code. Close and reopen your terminal so it can find `bun`. Install [ngspice](https://ngspice.sourceforge.io/download.html) to calculate how the voltage changes over time. For ngspice, use `brew install ngspice` on macOS with Homebrew or `sudo apt install ngspice` on Ubuntu.
 
 Run these commands one line at a time. The first two should print version information. The next two create a folder and move you into it.
 
@@ -212,7 +260,9 @@ curl -fsSL https://www.ti.com/lit/zip/scem216c -o scem216c.zip
 unzip -n -j scem216c.zip 'SN74LVC1G04_IBIS/sn74lvc1g04.ibs' -d models
 ```
 
-You should now have `models/sn74lvc1g04.ibs`. If you downloaded the ZIP in a browser, create the `models` folder inside `first-signal` and put the extracted `.ibs` file there.
+You should now have `models/sn74lvc1g04.ibs`. If the download fails or the file won’t unzip, open [TI’s part page](https://www.ti.com/product/SN74LVC1G04) in a browser and search for “IBIS”. Download the model there, extract the ZIP, then place `sn74lvc1g04.ibs` inside a `models` folder in `first-signal`. If the model is unavailable, you can still follow the rest of the story using the example plots.
+
+To check the limits yourself, open the extracted file. Find the DBV component, read across pin 2, then follow the 3.3 V choice to its input model. You should find the same low and high limits as in the table above. Leave the two Ripple practice files out of this project.
 
 ## Build the long connection
 
@@ -220,13 +270,13 @@ Let's put TX and RX 180 millimeters (mm) apart on a 200 mm board. The signal tra
 
 ### Read one line of the board design
 
-The file we'll use is written in **TSX**. It lets us describe a board using tags, one for each part or connection. Here's the line that draws the copper path from our first sketch.
+The board file is written in **TSX**, a way to mix code and tags. Each tag describes a part or connection. Here's the line that draws the copper path from our first sketch.
 
 ```tsx
 <trace from=".TX > .Y" to=".RX > .A" />
 ```
 
-Read it aloud as “connect pin Y on TX to pin A on RX.” The word `trace` says what to make. The two settings, `from` and `to`, tell tscircuit where it goes.
+Read it aloud as “connect pin Y on TX to pin A on RX.” The word `trace` says what to make. The two settings, `from` and `to`, tell tscircuit where it goes. In this file a *port* is a named connection on a chip, so a port label like `A` tells us which pin to use.
 
 Here’s another line from the same file. It tells the simulator how TX behaves electrically.
 
@@ -249,7 +299,7 @@ Before you copy the full design, picture the two chips on the board. The center 
 What if a 1 follows another 1 instead of a 0? To see both cases, we'll send a mixture. The experiment called `DATA_TEST` is a **transient simulation**, meaning it calculates how the voltage changes over time.
 
 - `driverRef` and `receiverRef` point to the two ends of our trace. They tell the simulator where to send the bits and where to measure the voltage.
-- `pattern="prbs7"` asks for a **pseudorandom binary sequence**. It looks irregular but repeats predictably, so both layouts get the same bits. The 7 tells us how many previous bits the generator uses to make the next one.
+- `pattern="prbs7"` asks for a **pseudorandom binary sequence**. It looks irregular but repeats predictably, so both layouts get the same bits. The generator keeps a rolling group of seven bits and compares the oldest two to choose the next bit.
 - `bitRate="40Mbps"` gives each bit our 25 ns slot. `duration="128UI"` sends 128 bits, for a total of 3,200 ns.
 - Other outputs could disturb the trace. Engineers call these potential sources of interference **aggressors**. `aggressorPattern="0"` holds them low, including RX's unused output.
 
@@ -257,7 +307,11 @@ An **eye diagram** stacks the voltage curves for many bits on top of each other 
 
 ### Save the complete design
 
-To run it yourself, open a plain-text editor such as VS Code. Choose **File → New File**, paste the **entire example below**, then choose **File → Save As**. In the `first-signal` folder, save it as `board.circuit.tsx`. Check that the name ends in `.tsx` without an extra `.txt`. The example starts with `import` and ends with a closing parenthesis.
+The line `export default () => (` tells tscircuit how to build the board described by the tags that follow. Leave that line and the closing parenthesis in place.
+
+Scroll past the 180 mm board preview below. The full code is directly underneath the board. Use the copy button in the code block to copy it all at once.
+
+To run it yourself, open a plain-text editor such as VS Code. Choose **File → New File**, paste the copied code, then choose **File → Save As**. In the `first-signal` folder, save it as `board.circuit.tsx`. Check that the name ends in `.tsx` without an extra `.txt`. The example starts with `import` and ends with a closing parenthesis.
 
 <CircuitPreview
   code={boardCode(180)}
@@ -382,13 +436,13 @@ Use a fresh folder to keep the first result for comparison.
 ./node_modules/.bin/tsci simulate board.circuit.tsx --output short-run
 ```
 
-Keep the new `capture.json` in `short-run` so you can tell the two files apart. At 340 ns in our second run, the same 1 reached **3.30 V**. That's well above the 2.0 V high limit. Each echo has to travel from RX back to TX and then to RX again. A shorter trace cuts the time for that round trip. In this layout the echoes arrive close together while the voltage is still rising, and by 15 ns the swings have died away.
+Keep the new `capture.json` in `short-run` so you can tell the two files apart. At 340 ns in our second run, the same 1 reached **3.30 V**. That's well above the 2.0 V high limit. Shortening the trace reduces the travel time for a reflection to go from RX to TX and back. The chip packages also affect how the voltage settles. We can see that the swings have died away by 15 ns in this layout, though the plot alone can’t tell us how much each effect contributed.
 
 ## Did that dip happen just once?
 
 Take the voltage curve for that one bit and draw it on transparent paper. Do the same for each of the other bits. Stack the sheets so that every bit starts at 0 ns. The gap between the high and low curves often looks like an eye. The whole picture is an **eye diagram**.
 
-We keep a little of the previous and next bit on each sheet. The last block of code, `simulation.eyediagram`, describes which channel to plot (`DATA`) and what stretch of time to use. We skip the first bit and stop before the last, so every bit has both neighbors. From `1UI` up to `127UI` we get **126 curves**. The plots on this page use that same fixed window. Editing the tag in your own file won’t change the plots’ settings.
+We keep a little of the previous and next bit on each sheet. The last block of code, `simulation.eyediagram`, describes which channel to plot (`DATA`) and what stretch of time to use. We skip the first bit and stop before the last, so every bit has both neighbors. From `1UI` up to `127UI` we get **126 curves**. The browser reads voltage samples from `capture.json` and draws the diagrams itself. It uses that same fixed window. Editing the tag in your own file won’t change the plots’ settings.
 
 ### Compare the two layouts
 
@@ -402,6 +456,8 @@ Both plots start with our example data. You can move the slider right away.
 | 10 mm | `short-run` |
 
 In each folder, follow `channelSimulations` → `simulation_pcb_transient_channel_simulation_0`. The label changes from **Example** to **Your capture** when the file loads. The page reads it in your browser using this experiment's 25 ns slots and TI's input limits.
+
+The plots compare each reading with the original PRBS7 sequence, so keep the same pattern if you load your own capture. A **mismatch** means the voltage clearly represents the opposite bit. An **uncertain** reading could go either way.
 
 Start at **15 ns**. Both plots show the reading at **340 ns** for the bit we followed. Each caption tells you whether that reading is **High (1)**, **Low (0)** or **Uncertain**. The **red curve** follows our bit through the other 125 blue curves. Where the dashed line meets it, the red dot shows the voltage we sampled. Can you see which dot falls inside the yellow band?
 
@@ -423,6 +479,14 @@ Move the [shared slider](#sample-time) from 15 ns to **10 ns**. Both dashed line
 
 At **1.96 V**, the dot is still inside the band, just 0.04 V below the 2.0 V high limit. The count falls from 31 to 16 uncertain readings. On the short trace the dot stays near 3.30 V and the count stays at zero. Moving the chips changed the signal itself. Moving the dashed line changed when we looked at it.
 
+### Can a clear reading still be wrong?
+
+Go one step earlier to **9 ns**. On our long trace the red dot drops to **0.72 V**. That's a clear 0, but TX sent a 1. The uncertain count is now zero, yet **31 of the 126 readings disagree with TX**. On the short trace all 126 match.
+
+Are those the same 31 bits we were unsure about at 15 ns? **Yes.** We checked the positions against TX's sequence. Every one of them was a 1 immediately after a 0, just like the bit we followed. At 9 ns those readings were low. At 15 ns they were in the yellow band.
+
+Now try **16 ns**. Both layouts give 126 matches. So why move the chips? On the long trace, moving the sample just 1 ns earlier puts 31 readings back in doubt. The short trace gives the right values at both times. That extra room matters when the actual sampling instant varies slightly from bit to bit.
+
 <details>
 <summary>How can the plot count curves that overlap?</summary>
 
@@ -432,7 +496,7 @@ The plot does this once for each of the 126 bits at the selected time, then coun
 
 </details>
 
-**Did our 1 arrive?** At 15 ns into that bit, we can say yes for the short connection. For the long one, the voltage leaves us unsure. A clear voltage alone doesn't tell us whether every bit was correct. To check for errors, we'd have to compare each received value with what TX sent.
+**Did our 1 arrive?** At 15 ns into that bit, we can say yes for the short connection. For the long one, the voltage leaves us unsure. Comparing each reading with TX tells us which simulated voltages represent the wrong bit. Only a test on real hardware could tell us how a particular physical board performs.
 
 ## If your run looks different
 

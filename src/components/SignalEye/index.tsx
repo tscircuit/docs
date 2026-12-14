@@ -11,6 +11,10 @@ const ticks = 4
 const x = (ns: number) => 210 + 13 * ns
 const y = (v: number) => 340 - 40 * v
 
+// The guide's PRBS7 begins with seven ones. Generate one full period.
+const sent = [1, 1, 1, 1, 1, 1, 1]
+for (let i = 0; i < 120; i++) sent.push(sent[i] ^ sent[i + 1])
+
 function readCapture(text: string) {
   const capture = JSON.parse(text)
   const t: number[] = capture?.timestampsSeconds
@@ -65,18 +69,25 @@ function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
   const values = local ?? example
   const curves = useMemo(() => plot(values), [values])
   const bit = values[(trackedSlot * ui + sample) * ticks]
-  const uncertain = curves.filter(({ start }) => {
-    const v = values[start + sample * ticks]
-    return v > low && v < high
-  }).length
+  let uncertain = 0
+  let mismatches = 0
+  for (const { start } of curves) {
+    const voltage = values[start + sample * ticks]
+    const expected = sent[start / (ui * ticks)]
+    if (voltage > low && voltage < high) uncertain++
+    else if (Number(voltage >= high) !== expected) mismatches++
+  }
   return (
     <figure style={{ margin: 0, minWidth: 0, padding: "0.5rem" }}>
       <figcaption aria-live="polite">
         <strong>
           {spacing} mm · {local ? "Your capture" : "Example"}
         </strong>{" "}
-        · {uncertain} of 126 uncertain at {sample} ns · RX at{" "}
-        {trackedSlot * ui + sample} ns reads {bit.toFixed(2)} V ·{" "}
+        · {uncertain} of 126 uncertain at {sample} ns · {mismatches}{" "}
+        {mismatches === 1 ? "mismatch" : "mismatches"}
+        <br />
+        TX sent 1 · RX at {trackedSlot * ui + sample} ns reads {bit.toFixed(2)}{" "}
+        V ·{" "}
         <strong>
           {bit >= high ? "High (1)" : bit <= low ? "Low (0)" : "Uncertain"}
         </strong>

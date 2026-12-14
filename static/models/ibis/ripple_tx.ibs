@@ -1,0 +1,36 @@
+[IBIS Ver] 4.2
+[File Name] ripple_tx.ibs
+[File Rev] 1.0
+[Source] Fictional teaching example. All values are invented.
+[Component] Ripple_TX
+[Manufacturer] Example Logic
+[Package]
+|       typ      min    max
+R_pkg   0.04     NA     NA
+L_pkg   1.2nH    NA     NA
+C_pkg   0.3pF    NA     NA
+[Pin] signal_name model_name
+1     OUT         Drive33
+2     VDD         POWER
+3     VSS         GND
+|
+[Model] Drive33
+Model_type Output
+Vmeas = 1.65V
+C_comp  3pF  NA  NA
+[Voltage Range] 3.3V NA NA
+[Pulldown]
+| volts  current
+-3.3    -0.132   NA  NA
+ 0       0       NA  NA
+ 3.3     0.132   NA  NA
+ 6.6     0.264   NA  NA
+[Pullup]
+-3.3     0.132   NA  NA
+ 0       0       NA  NA
+ 3.3    -0.132   NA  NA
+ 6.6    -0.264   NA  NA
+[Ramp]
+dV/dt_r  1.32/1.5n  NA  NA
+dV/dt_f  1.32/1.2n  NA  NA
+[End]
