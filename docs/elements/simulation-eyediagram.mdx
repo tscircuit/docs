@@ -1,0 +1,38 @@
+---
+title: <simulation.eyediagram />
+description: Choose the channels and time window for a PCB eye diagram.
+---
+
+`<simulation.eyediagram />` selects the bits to overlay in an eye diagram. Each curve shows how the receiver voltage changes during a bit. See the [interactive comparison](../guides/signal-integrity-simulation.mdx#sample-time) to try different sampling times.
+
+## Example
+
+Place this declaration alongside the [channel simulation](./simulation-pcbtransientchannelsimulation.mdx) named `DATA_TEST` on the same board.
+
+```tsx
+import { simulation } from "tscircuit"
+
+export const DataEye = () => (
+  <simulation.eyediagram
+    name="DATA_EYE"
+    simulationRef="DATA_TEST"
+    channelRef={["DATA"]}
+    startTime="1UI"
+    endTime="127UI"
+  />
+)
+```
+
+One unit interval (UI) lasts one bit. In a 128-bit run, this window skips the first and last bits, leaving 126 curves. The tutorial plots samples from the CLI’s `capture.json` using that same window. Changing this declaration does not reconfigure the tutorial’s plot.
+
+## Properties
+
+| Property | Description |
+| --- | --- |
+| `name` | Required name for the eye diagram. |
+| `simulationRef` | Required experiment name, such as `"DATA_TEST"`. |
+| `channelRef` | Array of [channel names](./simulation-pcbdriverreceiverchannel.mdx). Omit to include all driven channels. Channels with disabled drivers or constant patterns are skipped. |
+| `startTime` | Start of the window. Omit to skip the initial settling period automatically. |
+| `endTime` | End of the window. Defaults to the end of the simulation. |
+
+Both times accept values such as `"25ns"` or `"1UI"`. Numeric times are milliseconds. Each channel uses its own bit rate to convert UI to time.

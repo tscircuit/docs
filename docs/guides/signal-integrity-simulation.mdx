@@ -174,7 +174,7 @@ The board file is written in **TSX**, a way to mix code and tags. Each tag descr
 
 Read it aloud as “connect pin Y on TX to pin A on RX.” The word `trace` says what to make. The two settings, `from` and `to`, tell tscircuit where it goes. In this file a *port* is a named connection on a chip, so a port label like `A` tells us which pin to use.
 
-Here’s another line from the same file. It tells the simulator how TX behaves electrically.
+The [`simulation.ibismodel`](../elements/simulation-ibismodel.mdx) tag tells the simulator how TX behaves electrically.
 
 ```tsx
 <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
@@ -192,14 +192,14 @@ Before you copy the full design, picture the two chips on the board. The center 
 
 ### Give TX a sequence of bits
 
-What if a 1 follows another 1 instead of a 0? To see both cases, we'll send a mixture. The experiment called `DATA_TEST` is a **transient simulation**, meaning it calculates how the voltage changes over time.
+What if a 1 follows another 1 instead of a 0? To see both cases, we'll send a mixture. The experiment called `DATA_TEST` is a [**transient simulation**](../elements/simulation-pcbtransientchannelsimulation.mdx), meaning it calculates how the voltage changes over time.
 
-- `driverRef` and `receiverRef` point to the two ends of our trace. They tell the simulator where to send the bits and where to measure the voltage.
+- On the [channel](../elements/simulation-pcbdriverreceiverchannel.mdx), `driverRef` and `receiverRef` point to the two ends of our trace. They tell the simulator where to send the bits and where to measure the voltage.
 - `pattern="prbs7"` asks for a **pseudorandom binary sequence**. It looks irregular but repeats predictably, so both layouts get the same bits. The generator keeps a rolling group of seven bits and compares the oldest two to choose the next bit.
 - `bitRate="40Mbps"` gives each bit our 25 ns slot. `duration="128UI"` sends 128 bits, for a total of 3,200 ns.
 - When another output switches, it can disturb a nearby signal. Engineers call that potential source of interference an **aggressor**. Even though we only read RX’s input, its model also includes an output pin, Y. The simulator needs a value for that pin too. `aggressorPattern="0"` keeps it low throughout this experiment.
 
-The last tag, `simulation.eyediagram`, selects the group of bits we’ll compare after we’ve followed one bit.
+The last tag, [`simulation.eyediagram`](../elements/simulation-eyediagram.mdx), selects the group of bits we’ll compare after we’ve followed one bit.
 
 ### Save the complete design
 
@@ -349,9 +349,9 @@ The plots compare each reading with the original PRBS7 sequence, so keep the sam
 
 Start at **15 ns**. Both plots show the reading at **340 ns** for the bit we followed. Each caption tells you whether that reading is **High (1)**, **Low (0)** or **Uncertain**. The **red curve** follows our bit through the other 125 blue curves. Where the dashed line meets it, the red dot shows the voltage we sampled. Can you see which dot falls inside the yellow band?
 
-<div id="sample-time" style={{scrollMarginTop: "5rem"}}>
-  <CompareEyes />
-</div>
+### Read the eye diagrams at 15 ns {#sample-time}
+
+<CompareEyes />
 
 1. **Find the start.** The 0 on the bottom axis marks the start of each bit. The bit ends at 25 ns. The pieces to either side belong to its neighbors.
 2. **Look at the 180 mm spacing.** The red dot sits at 1.60 V, inside the yellow band between 0.8 V and 2.0 V. At that instant, **31 of 126** readings were too close to call.
