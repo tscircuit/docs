@@ -46,12 +46,14 @@ function plot(values: number[]) {
   })
 }
 
-function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
-  const [example] = useState(() =>
-    examples[spacing].flatMap((row) =>
-      row.split(",").map((n) => Number(n) / 1e6),
-    ),
+function exampleVoltages(spacing: 180 | 10) {
+  return examples[spacing].flatMap((row) =>
+    row.split(",").map((n) => Number(n) / 1e6),
   )
+}
+
+function SignalEye({ spacing, sample }: { spacing: 180 | 10; sample: number }) {
+  const [example] = useState(() => exampleVoltages(spacing))
   const [local, setLocal] = useState<number[]>()
   const [error, setError] = useState(false)
   const values = local ?? example
@@ -219,5 +221,90 @@ export default function CompareEyes() {
         <SignalEye spacing={10} sample={sample} />
       </div>
     </div>
+  )
+}
+
+export function OneBit() {
+  const start = trackedSlot * ui * ticks
+  const values = exampleVoltages(180).slice(start, start + ui * ticks + 1)
+  const timeX = (ns: number) => 64 + 24 * ns
+  const points = values
+    .map((v, i) => `${timeX(i / ticks)},${y(v).toFixed(2)}`)
+    .join(" ")
+  return (
+    <svg
+      viewBox="0 0 720 425"
+      role="img"
+      style={{ background: "white", width: "100%", display: "block" }}
+      fontSize={21}
+      fill="#183451"
+    >
+      <title>
+        One bit at RX on the 180 mm layout. The voltage rises past 6 V and rings
+        back to {values[15 * ticks].toFixed(2)} V at 15 ns.
+      </title>
+      <rect
+        x="64"
+        y={y(high)}
+        width="600"
+        height={y(low) - y(high)}
+        fill="#ffe59a"
+      />
+      <text x="64" y="29">
+        RX voltage (V)
+      </text>
+      {[0, low, high, 3.3, 5, 6].map((v) => (
+        <g key={v}>
+          <path
+            d={`M64 ${y(v)}h600`}
+            stroke={v === 3.3 ? "#627893" : "#cad5e0"}
+            strokeDasharray={v === 3.3 ? "6 4" : undefined}
+          />
+          <text x="52" y={y(v) + 6} textAnchor="end">
+            {v}
+          </text>
+        </g>
+      ))}
+      {[0, 5, 10, 15, 20, 25].map((ns) => (
+        <g key={ns}>
+          <path
+            d={`M${timeX(ns)} 48V349`}
+            stroke={ns === 15 ? "#183451" : "#e1e8ed"}
+            strokeDasharray={ns === 15 ? "5 4" : undefined}
+          />
+          <text x={timeX(ns)} y="375" textAnchor="middle">
+            {ns}
+          </text>
+        </g>
+      ))}
+      <polyline
+        points={points}
+        fill="none"
+        stroke="#be3623"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx={timeX(15)}
+        cy={y(values[15 * ticks])}
+        r="7"
+        fill="#be3623"
+        stroke="white"
+        strokeWidth="2"
+      />
+      <rect x="517" y="6" width="147" height="32" rx="5" fill="#ffe59a" />
+      <text x="590" y="29" textAnchor="middle">
+        Uncertain
+      </text>
+      <text x="230" y="68" fill="#ae321c">
+        Overshoot
+      </text>
+      <text x="450" y="294" fontWeight="bold">
+        {values[15 * ticks].toFixed(2)} V at 15 ns
+      </text>
+      <text x="364" y="410" textAnchor="middle">
+        Time since this bit began (ns)
+      </text>
+    </svg>
   )
 }
