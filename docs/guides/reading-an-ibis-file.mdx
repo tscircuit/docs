@@ -1,0 +1,120 @@
+---
+title: How to Read an IBIS File
+description: Follow a pin number to its input model, decide whether 1.6 V counts as a 1, and read the output model at the other end of the wire.
+---
+
+Imagine two chips connected by a wire. One chip sends a 1. At the other end, you measure **1.6 volts** on pin 1. Is that high enough to read as a 1?
+
+The answer depends on the chip receiving the signal and the voltage powering it. We can look it up in a plain-text file with the extension `.ibs`.
+
+**IBIS** stands for **Input/Output Buffer Information Specification**. A *buffer* is the circuit just inside a chip’s metal connection, or *pin*. An input buffer senses a voltage. An output buffer drives the voltage up or down. An IBIS file describes how those circuits behave electrically. Each description is called a *model*.
+
+## Start at the receiving pin
+
+The chip listening to the wire is the **receiver (RX)**. We’ll use a fictional receiver called Ripple_RX, powered by 3.3 volts (V). The two files in this guide use invented values so you can practice without any special software.
+
+<a href="/models/ibis/ripple_rx.ibs" download="ripple_rx.ibs">Download ripple_rx.ibs</a> and open it in a text editor, or follow the excerpts here. Square brackets mark keywords. A vertical bar (`|`) starts a comment.
+
+```text
+[IBIS Ver] 4.2
+[File Name] ripple_rx.ibs
+[File Rev] 1.0
+[Source] Fictional teaching example. All values are invented.
+[Component] Ripple_RX
+[Manufacturer] Example Logic
+```
+
+`[Component]` names the chip. A file can describe several chips, so start by finding yours. Below the name, skip the `[Package]` measurements for now. The package is the case and pins that connect the chip to the board. Find its list of pins.
+
+```text
+[Pin] signal_name model_name
+1     IN          InputChoice
+2     VDD         POWER
+3     VSS         GND
+```
+
+Read the first row from left to right. Pin **1** is called **IN**. Its last column gives us the name to search for next, **InputChoice**. Pins 2 and 3 connect to the power supply and ground. Ground is the zero we measure the other voltages against.
+
+## Choose the supply voltage
+
+Search for `InputChoice` again and you’ll find a menu called a **model selector**.
+
+```text
+[Model Selector] InputChoice
+Sense18    Use with a 1.8 V supply
+Sense33    Use with a 3.3 V supply
+```
+
+We measured **1.6 V on the wire**, but **3.3 V powers the chip**. Which number picks the model?
+
+Use the supply voltage. Our chip gets 3.3 V on pin 2, so follow the second row to `Sense33`. Look for the line that starts with `[Model] Sense33`.
+
+## Decide what 1.6 V means
+
+```text
+[Model] Sense33
+Model_type Input
+Vinl = 0.9V
+Vinh = 2.3V
+C_comp  2pF  NA  NA
+[Voltage Range] 3.3V NA NA
+```
+
+`Model_type Input` confirms we found a listening pin. Two lines give us the limits for a low (0) and a high (1).
+
+| Line in the file | What it tells us |
+| --- | --- |
+| `Vinl = 0.9V` | Up to 0.9 V counts as a 0. |
+| `Vinh = 2.3V` | From 2.3 V up, the input counts as a 1 within its operating range. |
+
+Our **1.6 V falls between the limits**. The receiver might read a 0 or a 1. We can’t count on it reading the 1 we sent.
+
+## Try the same pin with a different supply
+
+Suppose we power the receiver at 1.8 V and still measure 1.6 V on the wire. Go back to the selector. Which model do you need now?
+
+```text
+[Model] Sense18
+Model_type Input
+Vinl = 0.5V
+Vinh = 1.3V
+C_comp  2pF  NA  NA
+[Voltage Range] 1.8V NA NA
+```
+
+This time we use `Sense18`. Its high limit is 1.3 V. Our 1.6 V clears that limit, so **the same reading now counts as a 1**. That’s why the pin number alone couldn’t answer our question.
+
+## Look at the chip sending the signal
+
+The **transmitter (TX)** is the chip at the other end of the wire. Its output buffer, also called a *driver*, moves electric charge onto or off the wire to change the voltage. The rate at which charge moves is called **current**, measured in amperes (A).
+
+Open <a href="/models/ibis/ripple_tx.ibs" download="ripple_tx.ibs">ripple_tx.ibs</a> and find pin 1.
+
+```text
+[Pin] signal_name model_name
+1     OUT         Drive33
+2     VDD         POWER
+3     VSS         GND
+|
+[Model] Drive33
+Model_type Output
+```
+
+This time the name `Drive33` leads straight to a model. There’s no selector because this output has only one model. Now we can ask a different question. **How strongly can it pull the wire down toward 0 V?**
+
+```text
+[Pulldown]
+| volts  current
+-3.3    -0.132   NA  NA
+ 0       0       NA  NA
+ 3.3     0.132   NA  NA
+ 6.6     0.264   NA  NA
+```
+
+The first column gives the voltage relative to ground. The next gives the typical current the driver draws when pulling low. Find the row starting with `3.3`. At 3.3 V this model gives 0.132 A, or 132 milliamperes. As the wire reaches 0 V, the table gives 0 A. The two `NA` entries mean we haven’t supplied minimum and maximum values.
+
+Further down, `[Pullup]` describes the driver raising the voltage. `[Ramp]` describes how quickly the voltage rises and falls. A simulator uses that information along with the wire and receiver models to estimate the voltage that arrives at RX over time.
+
+## Try it on a board
+
+In [Signal Integrity Simulation](./signal-integrity-simulation.mdx#find-out-what-rx-accepts-as-a-1), you’ll follow a 1 along a copper connection on a board. The chips there come from Texas Instruments and have their own limits. Use the [manufacturer’s IBIS download](https://www.ti.com/lit/zip/scem216c) for that experiment. Start with pin 2 on the receiver and see whether 1.6 V is enough.
