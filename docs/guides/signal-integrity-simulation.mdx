@@ -136,11 +136,25 @@ We've decided when to look. How close to 3.3 V does the signal have to get for R
 
 Texas Instruments (TI) publishes a text file that describes how the pins behave electrically. It uses a format called **IBIS**, short for **Input/Output Buffer Information Specification**. A *buffer* here is the circuitry just inside a pin that drives or senses a signal. A *model* is a description of that behavior that a simulator can use.
 
-### Read a receiver file
+The two numbers we need are called `Vinl` and `Vinh`. Look for them in the input model for the pin and supply voltage you’re using.
 
-Let's open two small IBIS files. We made up the chips and the electrical values so you can practice reading the format. Both files use IBIS 4.2 syntax. The examples below come straight from those files. We'll use TI's own model for the simulation.
+Here’s an input model from <a href="/models/ibis/ripple_rx.ibs" download="ripple_rx.ibs">ripple_rx.ibs</a>. We invented the chip and values to show how an IBIS file works. We'll use TI’s model for the board.
 
-<a href="/models/ibis/ripple_rx.ibs" download="ripple_rx.ibs">Download ripple_rx.ibs</a> and open it in a text editor, or follow the sections below. Words in brackets start sections. A vertical bar (`|`) starts a comment.
+```text
+[Model] Sense33
+Model_type Input
+Vinl = 0.9V
+Vinh = 2.3V
+C_comp  2pF  NA  NA
+[Voltage Range] 3.3V NA NA
+```
+
+For this fictional input, `Vinl` says a voltage up to 0.9 V counts as low. `Vinh` says a voltage of at least 2.3 V counts as high.
+
+<details>
+<summary>How do I find this model starting from a pin number?</summary>
+
+Open the receiver file in a text editor. Words in brackets start sections. A vertical bar (`|`) starts a comment.
 
 The file begins by naming the chip. Its **package** is the case and the pins that connect it to the board. Skip the package measurements for now and look for pin 1.
 
@@ -170,18 +184,11 @@ Sense18    Use with a 1.8 V supply
 Sense33    Use with a 3.3 V supply
 ```
 
-The same pin works at two supply voltages. If we power this chip at 3.3 V, which model should we read? The second row points to `Sense33`. Find that name after `[Model]`.
+The same pin works at two supply voltages. If we power this chip at 3.3 V, which model should we read? The second row points to `Sense33`. That takes us to the `[Model] Sense33` section above.
 
-```text
-[Model] Sense33
-Model_type Input
-Vinl = 0.9V
-Vinh = 2.3V
-C_comp  2pF  NA  NA
-[Voltage Range] 3.3V NA NA
-```
+Try looking up `Sense18` in the download. The limits change even though the pin number stays the same.
 
-For this fictional input, `Vinl` says a voltage up to 0.9 V counts as low. `Vinh` says a voltage of at least 2.3 V counts as high. Try looking up `Sense18` in the download. The limits change even though the pin number stays the same.
+</details>
 
 The <a href="/models/ibis/ripple_tx.ibs" download="ripple_tx.ibs">transmitter file (ripple_tx.ibs)</a> describes the other end of the trace. You can download it now or open the example below.
 
@@ -209,6 +216,8 @@ C_comp  3pF  NA  NA
  6.6     0.264   NA  NA
 ```
 
+Here `Vmeas` marks the voltage where we measure the timing of an output transition.
+
 An output has a different job. To raise the voltage, the driver pushes electric charge onto the trace. To lower it, the driver draws charge away. The rate at which charge flows is called **current**.
 
 Look at `[Pulldown]`. The first two columns pair a voltage with a current. For example, at 3.3 V this invented driver can draw 0.132 amperes. The remaining columns say `NA` because we supplied only typical values. The rest of the file describes how the output pulls the voltage up and how quickly it switches.
@@ -230,6 +239,8 @@ Now we have a test. At 15 ns, we want to see **at least 2.0 V** for the 1 we're 
 ## Set up the experiment
 
 If you’re reading along without running the simulation, skip ahead to [the board](#build-the-long-connection).
+
+These commands use macOS or Ubuntu. On Windows, use an [Ubuntu terminal in WSL](https://learn.microsoft.com/windows/wsl/install) and install the tools inside Ubuntu.
 
 Open a terminal, the app where you type commands. Follow the [Bun installation steps](https://bun.sh/docs/installation) to install the program that runs our code. Close and reopen your terminal so it can find `bun`. Install [ngspice](https://ngspice.sourceforge.io/download.html) to calculate how the voltage changes over time. For ngspice, use `brew install ngspice` on macOS with Homebrew or `sudo apt install ngspice` on Ubuntu.
 
@@ -303,7 +314,7 @@ What if a 1 follows another 1 instead of a 0? To see both cases, we'll send a mi
 - `bitRate="40Mbps"` gives each bit our 25 ns slot. `duration="128UI"` sends 128 bits, for a total of 3,200 ns.
 - Other outputs could disturb the trace. Engineers call these potential sources of interference **aggressors**. `aggressorPattern="0"` holds them low, including RX's unused output.
 
-An **eye diagram** stacks the voltage curves for many bits on top of each other so we can compare them. The last tag, `simulation.eyediagram`, describes which bits to include. We’ll start with one curve so you can see where it comes from.
+The last tag, `simulation.eyediagram`, selects the group of bits we’ll compare after we’ve followed one bit.
 
 ### Save the complete design
 
@@ -414,7 +425,9 @@ Here are six points from that curve. You can check any row later by setting the 
 | 12 ns | 5.45 V | It has bounced back up. |
 | **15 ns** | **1.60 V** | **We sample inside the uncertain range.** |
 
-The 2.0 V limit tells us what counts as high. It doesn't tell us how much voltage the chip can withstand. At 6 ns the curve is still rising. The highest point shown is about **6.38 V at 6.25 ns**. Check the [manufacturer's voltage limits](https://www.ti.com/product/SN74LVC1G04) before drawing conclusions about a real board.
+The 2.0 V limit tells us what counts as high. It doesn't tell us how much voltage the chip can withstand. At 6 ns the curve is still rising. The highest point shown is about **6.38 V at 6.25 ns**. Why can the curve go so far above 3.3 V? A **clamp** can limit a voltage spike by diverting current. We checked the receiver input in both runs’ `solver/simulation.cir` files. The ground clamp responds to negative voltages, but the clamp to the positive supply carries zero current throughout its modeled range. So that clamp never cuts off the positive spike in this simulation.
+
+Treat the peak as a reason to investigate. Check the [manufacturer's voltage limits](https://www.ti.com/product/SN74LVC1G04) before drawing conclusions about a real board.
 
 Would this same 1 arrive more clearly if it had less distance to travel?
 
