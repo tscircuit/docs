@@ -34,7 +34,13 @@ L_pkg   1.2nH    NA     NA
 C_pkg   0.3pF    NA     NA
 ```
 
-These three rows tell the simulator how the package affects a changing signal. We can leave the calculations to the simulator. To find out what pin 1 does, keep reading until you reach `[Pin]`.
+Read the columns as typical (`typ`), minimum (`min`) and maximum (`max`). This file gives only typical values, so the other columns say `NA`.
+
+- `R_pkg` is resistance. Current flowing through the package causes a voltage drop.
+- `L_pkg` is inductance. It opposes sudden changes in current.
+- `C_pkg` is capacitance. The package stores charge as the voltage changes.
+
+A **simulator** is a program that uses numbers like these to calculate how the voltage at the receiver changes over time. For our question, we can go straight to the next section, `[Pin]`.
 
 ```text
 [Pin] signal_name model_name
@@ -123,9 +129,9 @@ This time the name `Drive33` leads straight to a model. There’s no selector be
  6.6     0.264   NA  NA
 ```
 
-The first column gives the voltage relative to ground. The next gives the typical current. A positive number means current flows from the wire into the output pin. Engineers say the driver **sinks** current. A negative number means current flows out of the pin. Find the row starting with `3.3`. At 3.3 V this model gives 0.132 A, or 132 milliamperes. As the wire reaches 0 V, the table gives 0 A.
+The first column gives the voltage relative to ground. The next gives the typical current. A positive number means current flows from the wire into the output pin. Engineers say the driver **sinks** current. A negative number means current flows out of the pin. Find the row starting with `3.3`. Imagine the driver has switched to pulling low while the wire is still at 3.3 V. At that moment the model gives 0.132 A, or 132 milliamperes, flowing into the pin. As the wire reaches 0 V, the table gives 0 A.
 
-Further down, `[Pullup]` describes the driver raising the voltage. `[Ramp]` describes how quickly the voltage rises and falls. A simulator uses that information along with the wire and receiver models to estimate the voltage that arrives at RX over time.
+Further down, `[Pullup]` describes the driver raising the voltage. `[Ramp]` describes how quickly the voltage rises and falls. Together, the switching speed, the package values and the wire affect how soon the voltage at RX crosses the high or low limit. That’s why the next experiment asks *when* we measured 1.6 V.
 
 ## Try it on a board
 
