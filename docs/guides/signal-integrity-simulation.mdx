@@ -379,17 +379,3 @@ We did this once per bit at the same offset for all 126 bits. We counted voltage
 </details>
 
 **Did our 1 arrive?** At 15 ns into that bit, we can say yes for the short connection. For the long one, the voltage leaves us unsure. Comparing each reading with TX tells us which simulated voltages represent the wrong bit. Only a test on real hardware could tell us how a particular physical board performs.
-
-## If your run looks different
-
-The exact voltages can vary with routing and software versions. If the command stops without writing results, check the last error in the terminal.
-
-| Error | Fix |
-| --- | --- |
-| `ngspice` not found | Install ngspice and check `ngspice --version` works in the same terminal. |
-| IBIS file not found or `Expected a safe project-relative file path` | `tsci simulate` reads local files. Set `ibisModelUrl` to `models/sn74lvc1g04.ibs` after extracting the ZIP. |
-| Board needs a stackup | Add `fabricatorPreset` to `<board>`. |
-| `Aggressors ... need a declared state` | Add `aggressorPattern="0"`. |
-| `no actual reference pour` | Add a ground `<copperpour>` on another layer under the trace. |
-| Branched routes are not supported yet | Test point-to-point signals only. |
-| `Use a fresh output directory` | Pick a new `--output` folder for each run. |
