@@ -3,6 +3,7 @@ title: Signal Integrity Simulation
 description: Simulate a digital signal, read the voltage at the receiving pin, and see how moving two chips closer changes the result.
 ---
 
+import SignalEye from "@site/src/components/SignalEye"
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
 export const boardCode = (spacing, simulate = false) => `${simulate ? modelSetup : ""}const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
@@ -195,7 +196,7 @@ You should now have `models/sn74lvc1g04.ibs`. If you downloaded the ZIP in a bro
 
 Let's put TX and RX 180 millimeters (mm) apart on a 200 mm board. The signal travels along a trace on top. A broad sheet of copper underneath, connected to ground, gives the electric current a path back. Together the driver, board connection and receiving input form the **channel** we'll test.
 
-The **Run** tab below shows the board layout. Open **Code** and copy the whole example into a new text file named `board.circuit.tsx` in `first-signal`. The `.tsx` file uses tags such as `<chip>` to describe parts. You can run it as written.
+Below the board layout, you’ll find the full code for the experiment. Copy it into a new text file named `board.circuit.tsx` in `first-signal`. The `.tsx` file uses tags such as `<chip>` to describe parts. You can run it as written.
 
 ### The chips 180 mm apart {#long-trace}
 
@@ -203,7 +204,8 @@ The **Run** tab below shows the board layout. Open **Code** and copy the whole e
   code={boardCode(180)}
   codeTabSource={boardCode(180, true)}
   defaultView="pcb"
-  splitView={false}
+  verticalStack
+  hideCodeTab
   hideSchematicTab
   showRunFrame
 />
@@ -211,7 +213,6 @@ The **Run** tab below shows the board layout. Open **Code** and copy the whole e
 Read the example from the top down. Here's how the names in the file match the parts on the board.
 
 - **The chip.** A `footprint` is the pattern of copper pads where a chip's pins attach. `sot23_5` gives us five pads. Pin 1 is `NC` (no connection), so it needs no entry in our model map.
-
 - **The pins.** `ibisPinNameToPortLabel` pairs the pin numbers with names such as `A` and `Y`. `ibisPinNameToModelName` assigns the two 3.3 V models we just found. Both chips use the same file, so each `<simulation.ibismodel>` uses `{...inverterIbis}` to copy in the same settings.
 - **Power.** A *net* is a group of points meant to be connected. `net.VCC` joins the supply pins and `net.GND` joins the ground pins.
 - **The trace.** Read `.TX > .Y` as “pin Y on TX.” The `<trace>` connects it to `.RX > .A`. The simulation uses the same two names for `driverRef` and `receiverRef` to say which end sends and which end we observe.
@@ -244,7 +245,21 @@ Simulation results written to /path/to/first-signal/first-run
 
 A **probe** is where we observe voltage. Ours is on RX pin A. Open `first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/`. In that folder, `vendor-sources.json` lists the models and `capture.json` contains the probe's readings in time order.
 
-Let's find one 1 that follows a run of zeros. In our capture it starts after 13 complete slots, at **13 × 25 = 325 ns**. Our sample comes 15 ns later, at **340 ns**. Here's what happened around that instant.
+### Check what TX sent
+
+Before we look at RX, let's check the instructions the simulator gave TX. In the same folder, open `native-ibis-assembly.json` in a text editor. Search for the first `"bits":` entry. The sequence starts with `111111100000010`. Here's how to count it.
+
+```text
+1111111  000000  1  0 …
+└──┬──┘  └─┬──┘  ↑
+ 7 ones  6 zeros the 1 we'll follow
+```
+
+Seven ones plus six zeros make **13 complete slots**. The next bit, our 1, starts at **13 × 25 = 325 ns**. Now we know what TX sent without having to guess from the voltage at RX.
+
+### Check what RX saw
+
+Our sample comes 15 ns later, at **340 ns**. Here's what happened around that instant.
 
 | Time into this bit | Voltage at RX | What changed |
 | --- | --- | --- |
@@ -265,39 +280,27 @@ Take the voltage curve for that one bit and draw it on transparent paper. Do the
 
 We keep a little of the previous and next bit on each sheet. The last block of code, `simulation.eyediagram`, describes which channel to plot (`DATA`) and what stretch of time to use. We skip the first bit and stop before the last, so every bit has both neighbors. From `1UI` up to `127UI` we get **126 curves**.
 
-The command saves all 128 slots in `capture.json`. It doesn't create a separate file for `DATA_EYE`. We used the time window in the code to draw the diagrams on this page from that capture.
+The command saves the voltage readings for all 128 slots in `capture.json`. The interactive plot below turns those numbers into a picture here on the page.
 
-### Draw your own eye diagram
+### Read the eye diagram
 
-<a href="/templates/plot-eye.mjs" download="plot-eye.mjs">Download the eye diagram helper</a> and save it as `plot-eye.mjs` next to `board.circuit.tsx`. If your browser opens the code, use **Save As** and keep the `.mjs` ending. It's a small JavaScript program that runs on your computer with Bun. It reads your capture and draws a picture called `eye.svg` in the results folder.
+Start with the example shown below. If you ran the simulation, choose **Use your capture.json** and select the file from `first-run/channelSimulations/simulation_pcb_transient_channel_simulation_0/`. The plot reads the file in your browser. It uses this experiment's 25 ns slots and TI's 0.8 V and 2.0 V limits, so use it with these two layouts.
 
-```bash
-bun plot-eye.mjs first-run
-```
-
-Open `first-run/eye.svg` in your browser. The **red dot** marks the bit we followed at 340 ns. In the annotated version below, the arrow points to the same reading.
-
-![Eye diagram of 126 bits with the chips 180 mm apart. An arrow points to a dip to 1.60 V inside the uncertain band at 15 ns.](./signal-integrity.svg)
+<SignalEye spacing={180} />
 
 1. Find **0** on the bottom axis. That's the beginning of every bit, including the one that began at 325 ns. Each bit ends at 25 ns.
 2. Follow the **dashed line at 15 ns** upward. Each crossing gives one voltage reading. Several curves can lie on top of one another.
-3. Look where the dashed line crosses the **yellow band** from 0.8 V to 2.0 V. The arrow marks the dip we just followed.
+3. Look where the dashed line crosses the **yellow band** from 0.8 V to 2.0 V. The **red dot** marks our bit. It sits at 1.60 V, right inside that band.
 
 ### Count the uncertain readings
 
-Some lines overlap exactly. How can we tell how many are in the yellow band? The helper counts them while it draws.
+Some lines overlap exactly. How can we tell how many are in the yellow band? We can count them directly from the voltage readings.
 
 In `capture.json`, each time in `timestampsSeconds` has a matching voltage in `probes[0].voltageLevels`. Sometimes the simulator records a point just before the instant we want and another just after it. Imagine joining those dots with a straight line and reading the voltage where it crosses our dashed line. That's called **linear interpolation**.
 
-The helper does this once per bit at 15 ns, then counts how many readings fall strictly between 0.8 V and 2.0 V. Our run printed the voltage for the bit we followed and the count for the whole diagram.
+The plot does this for each bit at 15 ns, then counts how many readings fall strictly between 0.8 V and 2.0 V. **31 of 126** readings were too close to call.
 
-```text
-After 13 slots: 1.60 V
-31 of 126 samples in the uncertain range
-Open first-run/eye.svg in your browser
-```
-
-So the dip was part of a larger problem. At our chosen instant, **31 readings** were too close to call. That still leaves an open question. Would the same bits arrive more clearly if they had less distance to travel?
+Would the same bits arrive more clearly if they had less distance to travel?
 
 ## Move the chips closer and send the same bits
 
@@ -316,20 +319,13 @@ Use a fresh folder to keep the first result for comparison.
 
 ```bash
 ./node_modules/.bin/tsci simulate board.circuit.tsx --output short-run
-bun plot-eye.mjs short-run
 ```
 
-```text
-After 13 slots: 3.30 V
-0 of 126 samples in the uncertain range
-Open short-run/eye.svg in your browser
-```
+Use the second plot to check the same bit. If you ran the command, choose `capture.json` from the matching folder inside `short-run`. Leave the slider at 15 ns for now.
 
-Open `short-run/eye.svg` beside your first plot. Here’s our second diagram with the gap marked.
+<SignalEye spacing={10} />
 
-![Eye diagram of 126 bits with the chips 10 mm apart. A double arrow marks the open eye between low and high. At 15 ns the high signal is near 3.3 V.](./signal-integrity-short.svg)
-
-Look at the dashed line again. The double arrow shows the gap between the low and high curves. At 15 ns, the yellow band is clear. With a shorter trip along the trace, reflections return sooner and the voltage has time to settle in this layout.
+Look at the dashed line again. This time the red dot is up near 3.3 V. At 15 ns, the yellow band is clear. With a shorter trip along the trace, reflections return sooner and the voltage has time to settle in this layout.
 
 **Did our 1 arrive?** At 340 ns, the long connection gave us 1.60 V. The shorter one gave us 3.30 V, comfortably above the 2.0 V high limit. And this time, all 126 samples fell outside the uncertain band. That checks the voltage at one instant per bit. To check for bit errors, we'd also have to compare each received value with what TX sent.
 
@@ -337,12 +333,7 @@ Look at the dashed line again. The double arrow shows the gap between the low an
 
 Before you try it, look back at the table for the long trace. What voltage do you expect 10 ns into that bit?
 
-Give the helper a time in nanoseconds after the folder name. These commands redraw both pictures at 10 ns using the same captures. Keep a copy of the 15 ns pictures first if you want them side by side.
-
-```bash
-bun plot-eye.mjs first-run 10
-bun plot-eye.mjs short-run 10
-```
+Move the slider under [the first plot](#read-the-eye-diagram) from 15 ns to 10 ns. Watch the red dot and the count above the plot. Then try the same change on [the second plot](#move-the-chips-closer-and-send-the-same-bits). You can use the arrow keys to move one nanosecond at a time.
 
 Our red dot moved to **1.96 V** on the long trace. The count fell from 31 to 16 uncertain readings. On the short trace the dot stayed near 3.30 V and the count stayed at zero. Moving the chips changed the signal itself. Moving the dashed line changed when we looked at it.
 
