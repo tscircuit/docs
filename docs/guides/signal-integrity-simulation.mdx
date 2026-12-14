@@ -187,7 +187,7 @@ else
 fi
 ```
 
-You should now have `models/sn74lvc1g04.ibs`. If the download fails or the file won’t unzip, open [TI’s part page](https://www.ti.com/product/SN74LVC1G04) in a browser and search for “IBIS”. Download the model there, extract the ZIP, then place `sn74lvc1g04.ibs` inside a `models` folder in `first-signal`. If the model is unavailable, you can still follow the rest of the story using the example plots.
+You should now have `models/sn74lvc1g04.ibs`. If the download fails or the file won’t unzip, open [TI’s part page](https://www.ti.com/product/SN74LVC1G04) in a browser. Use **Find** (Ctrl+F or Command+F) to locate “IBIS” on the page. Download the SN74LVC1G04 model there, extract the ZIP, then place `sn74lvc1g04.ibs` inside a `models` folder in `first-signal`. If the model is unavailable, you can still follow the rest of the story using the example plots.
 
 To check the limits yourself, open the extracted file. Find the DBV component, read across pin 2, then follow the 3.3 V choice to its input model. You should find the same low and high limits as in the table above. If you’re unsure how to follow a pin to its model, [walk through two small IBIS files](#read-an-ibis-file).
 
@@ -228,7 +228,7 @@ What if a 1 follows another 1 instead of a 0? To see both cases, we'll send a mi
 - `driverRef` and `receiverRef` point to the two ends of our trace. They tell the simulator where to send the bits and where to measure the voltage.
 - `pattern="prbs7"` asks for a **pseudorandom binary sequence**. It looks irregular but repeats predictably, so both layouts get the same bits. The generator keeps a rolling group of seven bits and compares the oldest two to choose the next bit.
 - `bitRate="40Mbps"` gives each bit our 25 ns slot. `duration="128UI"` sends 128 bits, for a total of 3,200 ns.
-- Other outputs could disturb the trace. Engineers call these potential sources of interference **aggressors**. `aggressorPattern="0"` holds them low, including RX's unused output.
+- When another output switches, it can disturb a nearby signal. Engineers call that potential source of interference an **aggressor**. Even though we only read RX’s input, its model also includes an output pin, Y. The simulator needs a value for that pin too. `aggressorPattern="0"` keeps it low throughout this experiment.
 
 The last tag, `simulation.eyediagram`, selects the group of bits we’ll compare after we’ve followed one bit.
 
@@ -367,7 +367,7 @@ Use a fresh folder to keep the first result for comparison.
 
 Keep the new `capture.json` in `short-run` so you can tell the two files apart. At 340 ns in our second run, the same 1 reached **3.30 V**. That's well above the 2.0 V high limit. Shortening the trace reduces the travel time for a reflection to go from RX to TX and back. The chip packages also affect how the voltage settles. We can see that the swings have died away by 15 ns in this layout, though the plot alone can’t tell us how much each effect contributed.
 
-## Did that dip happen just once?
+## How many other bits are uncertain at 15 ns?
 
 Take the voltage curve for that one bit and draw it on transparent paper. Do the same for each of the other bits. Stack the sheets so that every bit starts at 0 ns. The gap between the high and low curves often looks like an eye. The whole picture is an **eye diagram**.
 
