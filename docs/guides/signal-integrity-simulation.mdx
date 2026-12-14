@@ -246,7 +246,9 @@ first-run/
         └── capture.json                 what RX saw
 ```
 
-Keep this folder open. We’ll read the bits from `native-ibis-assembly.json` first. The CLI saves the measured voltages in `capture.json`. We used the [signal integrity pipeline’s waveform renderer](https://github.com/tscircuit/signal-integrity-pipeline/blob/a1873cab3d68d5d4e0a9c6507b0592790b0a0e2e/src/simulation/waveform-visual.ts) to turn those samples into the images below and added a marker at the instant we’re checking. You won’t see separate image files in this CLI output.
+Keep this folder open. We’ll read the bits from `native-ibis-assembly.json` first. The CLI saves the simulated receiver voltages in `capture.json`.
+
+We paired those samples with the circuit built from the TSX above and displayed them in [Simulation Charts Viewer](https://github.com/tscircuit/simulation-charts-viewer/tree/4315da5), the chart viewer used by RunFrame. We added the shaded band, sample marker and reading to each image. The CLI saves the data separately from these illustrations.
 
 <details>
 <summary>Did the ground warning leave the simulation without a return path?</summary>
@@ -282,9 +284,9 @@ Seven ones plus six zeros make **13 complete slots**. The next bit, our 1, start
 
 Our bit starts at 325 ns. We look **15 ns into the bit**, so the clock in the simulation reads **325 + 15 = 340 ns**. Those are two ways of naming the same instant.
 
-Follow the blue line from left to right. It shows the voltage at RX during our 25 ns bit. The shaded band marks the range between 0.8 V and 2.0 V where the receiver’s input limits leave the answer uncertain. Look at where the dot lands.
+Follow the blue line from 325 ns to 350 ns. It shows the voltage at RX during our 25 ns bit. The shaded band marks the range between 0.8 V and 2.0 V where the receiver’s input limits leave the answer uncertain. Look at where the dot lands.
 
-![180 mm spacing. The voltage swings above 6 V and falls to 1.60 V inside the shaded band at 15 ns.](/img/signal-integrity/voltage-180mm.png)
+![180 mm spacing. The voltage swings above 6 V and falls to 1.60 V inside the shaded band at 340 ns, 15 ns into the bit.](/img/signal-integrity/voltage-180mm.png)
 
 The voltage shoots past the 3.3 V supply (**overshoot**) and swings up and down (**ringing**). It crosses the 2.0 V high limit several times. At 15 ns, the voltage is **1.60 V**. We know TX sent a 1, but we can’t say for sure how RX would read it.
 
@@ -325,19 +327,21 @@ tsci simulate index.circuit.tsx --output short-run
 
 Look at the same bit on the shorter connection. The voltage settles close to 3.3 V just after it rises.
 
-![10 mm spacing. The receiver voltage settles near 3.3 V and the highlighted sample at 15 ns is 3.30 V.](/img/signal-integrity/voltage-10mm.png)
+![10 mm spacing. The receiver voltage settles near 3.3 V and the highlighted sample at 340 ns is 3.30 V.](/img/signal-integrity/voltage-10mm.png)
 
 At 340 ns the dot is at **3.30 V**, well above the 2.0 V high limit. This time RX gets a clear **1**. Shortening the trace reduces the time a reflection takes to travel from RX to TX and back. The chip packages also affect how the voltage settles. The two runs show the difference, but they can’t separate those effects.
 
 ## How many other bits are uncertain at 15 ns?
 
-Imagine drawing the voltage over two bit periods on transparent paper. Move forward two periods, trace the next piece on another sheet, then stack the sheets. The gap between the high and low curves often looks like an eye. The whole picture is an **eye diagram**.
+Imagine tracing two bits on transparent paper. Start with bits 1 and 2. On a second sheet, trace bits 2 and 3. Keep moving forward **one bit** at a time, then stack the sheets. The gap between the high and low curves often looks like an eye. The whole picture is an **eye diagram**.
 
-The [`simulation.eyediagram`](../elements/simulation-eyediagram.mdx) tag selects `DATA` from `1UI` to `127UI`. That leaves **126 bits** after we skip the first and last bits of our 128-bit run. The pipeline folds this window into a view two unit intervals wide. Each UI is 25 ns.
+The [`simulation.eyediagram`](../elements/simulation-eyediagram.mdx) tag selects `DATA` from `1UI` to `127UI`. Skipping the first and last bits of our 128-bit run leaves **126 bits**. The viewer makes **125 overlapping pairs** from them. We count each bit once when we check its voltage.
 
 ### Compare the two layouts {#sample-time}
 
-The horizontal axis now shows position within the repeating pattern. The pipeline aligns the curves using a voltage crossing, so the 1 UI tick isn’t the start of our bit. We marked the same 340 ns sample on both images. The voltage scale changes between images. The shaded band always spans 0.8 V to 2.0 V.
+Each pair starts at 0 ns on the horizontal axis. The first bit lasts from 0 to 25 ns and the second from 25 to 50 ns. For the pair that starts with our bit, 0 ns corresponds to 325 ns in the simulation. Its reading at 340 ns now sits at **340 − 325 = 15 ns**. That’s where we placed the dashed line and dot.
+
+The voltage scale changes between images. The shaded band always spans 0.8 V to 2.0 V. Only a dot **inside** that band means the reading is uncertain.
 
 **180 mm apart — 1.60 V, uncertain.** The marked point falls inside the band. At 15 ns into each bit, 31 of the 126 readings land in that range.
 
