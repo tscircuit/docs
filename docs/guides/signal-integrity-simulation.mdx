@@ -3,22 +3,9 @@ title: Signal Integrity Simulation
 description: Simulate a digital signal, read the voltage at the receiving pin, and see how moving two chips closer changes the result.
 ---
 
-How much does trace length affect the signal at a receiving pin? Use [`tsci simulate`](../command-line/tsci-simulate.md) to compare two SN74LVC1G04 inverters spaced 180 mm and 10 mm apart.
+import CircuitPreview from "@site/src/components/CircuitPreview"
 
-## Set up the experiment
-
-1. [Create a tscircuit project](../intro/quickstart-cli.md#manual-installation) and install [ngspice](https://ngspice.sourceforge.io/download.html).
-2. [Download TI’s SN74LVC1G04 IBIS model](https://www.ti.com/lit/zip/scem216c). Extract `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` to `models/sn74lvc1g04.ibs` in the project.
-3. Save the example below as `index.circuit.tsx`.
-
-## Simulate the 180 mm layout {#long-trace}
-
-The [IBIS declarations](../elements/simulation-ibismodel.mdx) select TI’s 3.3 V models for both chips. Each ground pin connects to the bottom copper pour through a via. For background on the model format, see [Analog Devices’ IBIS guide](https://www.analog.com/media/en/technical-documentation/application-notes/AN-715.pdf).
-
-The [channel](../elements/simulation-pcbdriverreceiverchannel.mdx) drives TX pin Y with a repeatable PRBS7 pattern and records the voltage at RX pin A. The [transient simulation](../elements/simulation-pcbtransientchannelsimulation.mdx) runs for 128 unit intervals (UI). At 40 Mbps, each UI lasts 25 ns.
-
-```tsx
-import { simulation } from "tscircuit"
+export const boardCode = (spacing) => `import { simulation } from "tscircuit"
 
 const inverterIbis = {
   ibisModelUrl: "models/sn74lvc1g04.ibs",
@@ -42,14 +29,14 @@ export default () => (
       name="TX"
       manufacturerPartNumber="SN74LVC1G04DBV"
       footprint="sot23_5"
-      pcbX={-90}
+      pcbX={${-spacing / 2}}
       pinLabels={pins}
     />
     <chip
       name="RX"
       manufacturerPartNumber="SN74LVC1G04DBV"
       footprint="sot23_5"
-      pcbX={90}
+      pcbX={${spacing / 2}}
       pinLabels={pins}
     />
     <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
@@ -81,8 +68,28 @@ export default () => (
       endTime="127UI"
     />
   </board>
-)
-```
+)`
+
+How much does trace length affect the signal at a receiving pin? Use [`tsci simulate`](../command-line/tsci-simulate.md) to compare two SN74LVC1G04 inverters spaced 180 mm and 10 mm apart.
+
+## Set up the experiment
+
+1. [Create a tscircuit project](../intro/quickstart-cli.md#manual-installation) and install [ngspice](https://ngspice.sourceforge.io/download.html).
+2. [Download TI’s SN74LVC1G04 IBIS model](https://www.ti.com/lit/zip/scem216c). Extract `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` to `models/sn74lvc1g04.ibs` in the project.
+3. Save the example below as `index.circuit.tsx`.
+
+## Simulate the 180 mm layout {#long-trace}
+
+The [IBIS declarations](../elements/simulation-ibismodel.mdx) select TI’s 3.3 V models for both chips. Each ground pin connects to the bottom copper pour through a via. For background on the model format, see [Analog Devices’ IBIS guide](https://www.analog.com/media/en/technical-documentation/application-notes/AN-715.pdf).
+
+The [channel](../elements/simulation-pcbdriverreceiverchannel.mdx) drives TX pin Y with a repeatable PRBS7 pattern and records the voltage at RX pin A. The [transient simulation](../elements/simulation-pcbtransientchannelsimulation.mdx) runs for 128 unit intervals (UI). At 40 Mbps, each UI lasts 25 ns.
+
+<CircuitPreview
+  code={boardCode(180)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
+/>
 
 ```bash
 tsci simulate index.circuit.tsx --output first-run
@@ -99,6 +106,13 @@ TX switches high at 325 ns. Sample RX 15 ns later, at **340 ns**. TI’s `LVC1G0
 At 180 mm, reflections cause the voltage to cross the high threshold several times. The sample lands at **1.67 V**, inside the uncertain range.
 
 Change TX’s `pcbX` to `-5` and RX’s to `5` to reduce the spacing to 10 mm. Keep the same test pattern and save the results separately.
+
+<CircuitPreview
+  code={boardCode(10)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
+/>
 
 ```bash
 tsci simulate index.circuit.tsx --output short-run
