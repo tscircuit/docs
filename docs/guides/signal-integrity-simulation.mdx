@@ -152,42 +152,11 @@ Now we have a test. At 15 ns, we want to see **at least 2.0 V** for the 1 we're 
 
 If you’re reading along without running the simulation, skip ahead to [the board](#build-the-long-connection).
 
-These commands use macOS or Ubuntu. On Windows, use an [Ubuntu terminal in WSL](https://learn.microsoft.com/windows/wsl/install) and install the tools inside Ubuntu.
+Follow the [CLI Quickstart](../intro/quickstart-cli.md#manual-installation) through **Create a new Project**. Name the project folder `first-signal` and return here after `tsci init` finishes. Keep your terminal in that folder.
 
-Open a terminal, the app where you type commands. Follow the [Bun installation steps](https://bun.sh/docs/installation) to install the program that runs our code. Close and reopen your terminal so it can find `bun`. Install [ngspice](https://ngspice.sourceforge.io/download.html) to calculate how the voltage changes over time. For ngspice, use `brew install ngspice` on macOS with Homebrew or `sudo apt install ngspice` on Ubuntu.
+Install [ngspice](https://ngspice.sourceforge.io/download.html) to calculate how the voltage changes over time. On macOS with Homebrew, run `brew install ngspice`. On Ubuntu, run `sudo apt install ngspice`.
 
-Run these commands one line at a time. The first two should print version information. The next two create a folder and move you into it.
-
-```bash
-bun --version
-ngspice --version
-mkdir first-signal
-cd first-signal
-```
-
-Stay in this folder for the rest of the guide.
-
-We need two packages, or bundles of software. `tscircuit` describes the board in code. The command-line tool `tsci` turns that description into a layout and runs the simulation.
-
-In the next block, the first command creates `package.json`, a file where Bun keeps track of the packages in this new folder. The second installs the versions used in this guide.
-
-```bash
-echo '{"private":true}' > package.json
-bun add tscircuit@0.0.3341 @tscircuit/cli@0.1.2505
-```
-
-Now download [TI's model archive](https://www.ti.com/lit/zip/scem216c) and unpack the one file we need. On Ubuntu, if either command is missing, install it with `sudo apt install curl unzip`.
-
-```bash
-if curl -fsSL https://www.ti.com/lit/zip/scem216c -o scem216c.zip &&
-   unzip -tq scem216c.zip >/dev/null 2>&1; then
-  unzip -n -j scem216c.zip 'SN74LVC1G04_IBIS/sn74lvc1g04.ibs' -d models
-else
-  echo "Could not get a valid ZIP. Use the browser download below."
-fi
-```
-
-You should now have `models/sn74lvc1g04.ibs`. If the download fails or the file won’t unzip, open [TI’s part page](https://www.ti.com/product/SN74LVC1G04) in a browser. Use **Find** (Ctrl+F or Command+F) to locate “IBIS” on the page. Download the SN74LVC1G04 model there, extract the ZIP, then place `sn74lvc1g04.ibs` inside a `models` folder in `first-signal`. If the model is unavailable, you can still follow the rest of the story using the example plots.
+[Download TI’s IBIS model](https://www.ti.com/lit/zip/scem216c) and unzip it. Create a `models` folder inside `first-signal` and copy `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` into it. If the direct download fails, search [TI’s part page](https://www.ti.com/product/SN74LVC1G04) for “IBIS”.
 
 To check the limits yourself, open the extracted file. Find the DBV component, read across pin 2, then follow the 3.3 V choice to its input model. You should find the same low and high limits as in the table above.
 
@@ -238,7 +207,7 @@ The line `export default () => (` tells tscircuit how to build the board describ
 
 Scroll past the 180 mm board preview below. The full code is directly underneath the board. Use the copy button in the code block to copy it all at once.
 
-To run it yourself, open a plain-text editor such as VS Code. Choose **File → New File**, paste the copied code, then choose **File → Save As**. In the `first-signal` folder, save it as `board.circuit.tsx`. Check that the name ends in `.tsx` without an extra `.txt`. The example starts with `import` and ends with a closing parenthesis.
+Open the starter file that `tsci init` created, replace its contents with the copied code and save it as `index.circuit.tsx`.
 
 <CircuitPreview
   code={boardCode(180)}
@@ -249,24 +218,14 @@ To run it yourself, open a plain-text editor such as VS Code. Choose **File → 
   hideSchematicTab
 />
 
-Before you run it, check that these three files are in place. You can leave the other files Bun created alone.
-
-```text
-first-signal/
-├── board.circuit.tsx
-├── models/
-│   └── sn74lvc1g04.ibs
-└── package.json
-```
-
 The simulator supplies the test bits and models the power supply. A board you could manufacture would need more circuitry.
 
 ## Watch one bit arrive
 
-Run this from `first-signal`. The `./node_modules/.bin/` part selects the copy of `tsci` you just installed. Let the command create `first-run`.
+From `first-signal`, run the simulation and save the results in a new folder called `first-run`.
 
 ```bash
-./node_modules/.bin/tsci simulate board.circuit.tsx --output first-run
+tsci simulate index.circuit.tsx --output first-run
 ```
 
 First the router finds a path for the trace. Then ngspice calculates the voltages. During routing, you may see `Could not save autorouting paths` with `.TX > port.GND`. Here `port` means a connection point. The warning concerns saving the route to TX's ground pin. We saw it on this layout.
@@ -349,7 +308,7 @@ Would this same 1 arrive more clearly if it had less distance to travel?
 
 ## Move the chips closer and send the same bits
 
-In `board.circuit.tsx`, change just two positions. For TX, change `pcbX={-90}` to `pcbX={-5}`. For RX, change `pcbX={90}` to `pcbX={5}`. Save the file. The chips are now 10 mm apart. The board, chip models, bit sequence and sampling time stay the same.
+In `index.circuit.tsx`, change just two positions. For TX, change `pcbX={-90}` to `pcbX={-5}`. For RX, change `pcbX={90}` to `pcbX={5}`. Save the file. The chips are now 10 mm apart. The board, chip models, bit sequence and sampling time stay the same.
 
 <CircuitPreview
   code={boardCode(10)}
@@ -362,7 +321,7 @@ In `board.circuit.tsx`, change just two positions. For TX, change `pcbX={-90}` t
 Use a fresh folder to keep the first result for comparison.
 
 ```bash
-./node_modules/.bin/tsci simulate board.circuit.tsx --output short-run
+tsci simulate index.circuit.tsx --output short-run
 ```
 
 Keep the new `capture.json` in `short-run` so you can tell the two files apart. At 340 ns in our second run, the same 1 reached **3.30 V**. That's well above the 2.0 V high limit. Shortening the trace reduces the travel time for a reflection to go from RX to TX and back. The chip packages also affect how the voltage settles. We can see that the swings have died away by 15 ns in this layout, though the plot alone can’t tell us how much each effect contributed.
