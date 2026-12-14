@@ -40,6 +40,7 @@ ${simulate ? experiment : ""}  </board>
 export const modelSetup = `import { simulation } from "tscircuit"
 
 const inverterIbis = {
+  // Download https://www.ti.com/lit/zip/scem216c and extract sn74lvc1g04.ibs into models/
   ibisModelUrl: "models/sn74lvc1g04.ibs",
   ibisComponentName: "LVC1G04_DBV",
   ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
