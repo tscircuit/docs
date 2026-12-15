@@ -5,6 +5,47 @@ description: Route selected PCB connections in ordered passes, then optionally r
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
+export const savedPhaseFiles = {
+  "index.circuit.tsx": `import type { FanoutTracePath } from "@tscircuit/props"
+import clk from "./clk.json"
+
+export default () => (
+  <board width="14mm" height="10mm">
+    <testpoint name="TP1" pcbX={-5} pcbY={2} />
+    <testpoint name="TP2" pcbX={5} pcbY={2} />
+    <testpoint name="TP3" pcbX={-5} pcbY={-2} />
+    <testpoint name="TP4" pcbX={5} pcbY={-2} />
+    <keepout shape="rect" pcbX={0} pcbY={-2} width={3} height={2} />
+    <trace name="CLK" from="TP1.pin1" to="TP2.pin1" />
+    <trace
+      name="DATA"
+      from="TP3.pin1"
+      to="TP4.pin1"
+      pcbPath={[
+        { x: 2, y: 0 },
+        { x: 4, y: 2 },
+        { x: 6, y: 2 },
+        { x: 8, y: 0 },
+      ]}
+    />
+    <autoroutingphase
+      phaseIndex={0}
+      connection="TP1.pin1"
+      pcbTracePaths={clk as FanoutTracePath[]}
+    />
+  </board>
+)`,
+  "clk.json": `[
+  {
+    "connection": ".TP1 > port.pin1",
+    "route": [
+      {"route_type": "wire", "x": -5, "y": 2, "width": 0.15, "layer": "top"},
+      {"route_type": "wire", "x": 5, "y": 2, "width": 0.15, "layer": "top"}
+    ]
+  }
+]`,
+}
+
 export const routeSpecificConnectionsFirstCode = `export default () => (
   <board width="18mm" height="18mm">
     <testpoint name="TP_H1" pcbX={-7} pcbY={2} padDiameter="0.8mm" />
@@ -178,6 +219,7 @@ connections route around them.
 | `connection` | `string` | Port selector for one connection to route in this phase. With `reroute`, selects one previously routed connection instead. |
 | `connections` | `string[]` | Port selectors for multiple connections to route in this phase. With `reroute`, selects previously routed connections instead. |
 | `autorouter` | `string \| AutorouterConfig` | Optional autorouter preset or configuration for this phase. Omit it to use the parent board or subcircuit autorouter. |
+| `pcbTracePaths` | `FanoutTracePath[]` | Reuse [saved routes](#reuse-a-completed-phase) for the connections in this phase. |
 | `fanoutRoutingLayers` | `LayerRef[]` | Layers available to boundary-terminated fanout connections. |
 | `fanoutPourNetMap` | `Record<LayerRef, string \| string[]>` | Maps dedicated plane layers to the power or ground nets that should terminate on them during fanout. |
 | `busFanoutDirections` | `Record<string, BusFanoutDirection>` | Controls the boundary exit direction for each named bus during fanout. |
@@ -228,6 +270,28 @@ phase run after all numbered phases.
 Here the clock connection routes first, the USB connections route second, and
 all remaining connections route last. Earlier routes are included as obstacles
 in each later pass.
+
+## Reuse a Completed Phase
+
+If a later pass fails, you can keep the routes from a completed phase.
+Look for `Saved autorouting paths to` in the current `tsci build` output.
+Copy that phase's JSON from `.tscircuit/autorouting-artifacts/` into your
+project before rebuilding. Import the copy and pass it to `pcbTracePaths`
+on the same phase. Regenerate the paths if you move the endpoints or change
+the connections.
+
+Here phase `0` reuses the clock route from `clk.json`. The data trace takes a
+[manual path](./trace.mdx#manual-pcb-paths) around the keepout.
+
+<CircuitPreview
+  defaultView="pcb"
+  fsMap={savedPhaseFiles}
+  entrypoint="index.circuit.tsx"
+/>
+
+For a missing connection, you can also assign it to an earlier phase so it
+gets space first. Use [`reroute`](#reroute-existing-traces) only to change a
+route an earlier phase already produced.
 
 ## Local dogbone phase
 
