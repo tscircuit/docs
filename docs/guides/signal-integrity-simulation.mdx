@@ -39,14 +39,16 @@ export default () => (
       pcbX={${spacing / 2}}
       pinLabels={pins}
     />
-    <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
-    <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
     <trace from=".TX > .VCC" to="net.VCC" />
     <trace from=".TX > .GND" to="net.GND" pcbPath={groundVia} />
     <trace from=".RX > .VCC" to="net.VCC" />
     <trace from=".RX > .GND" to="net.GND" pcbPath={groundVia} />
     <trace from=".TX > .Y" to=".RX > .A" />
     <copperpour connectsTo="net.GND" layer="bottom" />
+
+    {/*
+    <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
+    <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
     <simulation.pcbtransientchannelsimulation
       name="DATA_TEST"
       bitRate="40Mbps"
@@ -67,6 +69,7 @@ export default () => (
       startTime="1UI"
       endTime="127UI"
     />
+    */}
   </board>
 )`
 
@@ -76,7 +79,9 @@ How much does trace length affect the signal at a receiving pin? Use [`tsci simu
 
 1. [Create a tscircuit project](../intro/quickstart-cli.md#manual-installation) and install [ngspice](https://ngspice.sourceforge.io/download.html).
 2. [Download TI’s SN74LVC1G04 IBIS model](https://www.ti.com/lit/zip/scem216c). Extract `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` to `models/sn74lvc1g04.ibs` in the project.
-3. Save the example below as `index.circuit.tsx`.
+3. Copy the example from the **Code** tab into `index.circuit.tsx`.
+
+The site can preview the board but can’t run the IBIS simulation. To run it locally, remove the `{/*` and `*/}` lines around the simulation tags in either example.
 
 ## Simulate the 180 mm layout {#long-trace}
 
