@@ -46,6 +46,8 @@ export default () => (
     <trace from=".TX > .Y" to=".RX > .A" />
     <copperpour connectsTo="net.GND" layer="bottom" />
 
+    {/* The web preview can’t run IBIS simulations.
+        Uncomment the block below to run tsci simulate locally. */}
     {/*
     <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
     <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
