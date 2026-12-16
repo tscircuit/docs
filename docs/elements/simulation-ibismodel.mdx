@@ -1,0 +1,39 @@
+---
+title: <simulation.ibismodel />
+description: Connect a chip’s pins to an IBIS component and its electrical models.
+---
+
+`<simulation.ibismodel />` tells the simulator which IBIS file describes a chip. Add one declaration per modeled chip inside the board.
+
+For background, see Analog Devices’ [A First Approach to IBIS Models](https://www.analog.com/media/en/technical-documentation/application-notes/AN-715.pdf).
+
+## Example
+
+This fragment assumes a chip named `RX` with ports `A`, `GND`, `Y` and `VCC`. Follow the [simulation setup](../guides/signal-integrity-simulation.mdx#set-up-the-experiment) to download and extract the TI model. Rendering records the file reference. When you run `tsci simulate`, it reads the extracted local file.
+
+```tsx
+import { simulation } from "tscircuit"
+
+export const ReceiverModel = () => (
+  <simulation.ibismodel
+    componentRef=".RX"
+    ibisModelUrl="models/sn74lvc1g04.ibs"
+    ibisComponentName="LVC1G04_DBV"
+    ibisPinNameToPortLabel={{ "2": "A", "3": "GND", "4": "Y", "5": "VCC" }}
+    ibisPinNameToModelName={{ "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" }}
+  />
+)
+```
+
+Pin 2 maps to port `A`. A [driver-to-receiver channel](./simulation-pcbdriverreceiverchannel.mdx) can now use `.RX > .A` as its receiving pin.
+
+## Properties
+
+| Property | Description |
+| --- | --- |
+| `componentRef` | Required selector for one chip in the same subcircuit. |
+| `ibisModelUrl` | Required model source. For the CLI, use a project-relative path to an extracted `.ibs` file. |
+| `ibisComponentName` | Required name from the file’s `[Component]` section. |
+| `ibisPinNameToPortLabel` | Required mapping from IBIS pin identifiers to the chip’s port labels. Include at least one pin. |
+| `ibisPinNameToModelName` | Select a specific model for each listed pin, for example the input model for a 3.3 V supply. |
+| `ibisPinNameToReferencePortLabels` | Map each pin to its reference ports on the same chip. Available keys are `pullup`, `pulldown`, `powerClamp`, `groundClamp` and `external`. |

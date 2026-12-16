@@ -1,0 +1,145 @@
+---
+title: Signal Integrity Simulation
+description: Simulate a digital signal, read the voltage at the receiving pin, and see how moving two chips closer changes the result.
+---
+
+import CircuitPreview from "@site/src/components/CircuitPreview"
+
+export const boardCode = (spacing, withSimulation = true) => `
+${withSimulation ? `import { simulation } from "tscircuit"
+
+const inverterIbis = {
+  ibisModelUrl: "models/sn74lvc1g04.ibs",
+  ibisComponentName: "LVC1G04_DBV",
+  ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
+  ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
+}
+` : ""}
+const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
+
+const groundVia = [{ x: -1.1375, y: -2, via: true, toLayer: "bottom" as const }]
+
+export default () => (
+  <board
+    width="200mm"
+    height="20mm"
+    layers={2}
+    fabricatorPreset="jlcpcb_standard"
+  >
+    <chip
+      name="TX"
+      manufacturerPartNumber="SN74LVC1G04DBV"
+      footprint="sot23_5"
+      pcbX={${-spacing / 2}}
+      pinLabels={pins}
+    />
+    <chip
+      name="RX"
+      manufacturerPartNumber="SN74LVC1G04DBV"
+      footprint="sot23_5"
+      pcbX={${spacing / 2}}
+      pinLabels={pins}
+    />
+    <trace from=".TX > .VCC" to="net.VCC" />
+    <trace from=".TX > .GND" to="net.GND" pcbPath={groundVia} />
+    <trace from=".RX > .VCC" to="net.VCC" />
+    <trace from=".RX > .GND" to="net.GND" pcbPath={groundVia} />
+    <trace from=".TX > .Y" to=".RX > .A" />
+    <copperpour connectsTo="net.GND" layer="bottom" />
+${withSimulation ? `
+    <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
+    <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
+    <simulation.pcbtransientchannelsimulation
+      name="DATA_TEST"
+      bitRate="40Mbps"
+      duration="128UI"
+      aggressorPattern="0"
+    >
+      <simulation.pcbdriverreceiverchannel
+        name="DATA"
+        driverRef=".TX > .Y"
+        receiverRef=".RX > .A"
+        pattern="prbs7"
+      />
+    </simulation.pcbtransientchannelsimulation>
+    <simulation.eyediagram
+      name="DATA_EYE"
+      simulationRef="DATA_TEST"
+      channelRef={["DATA"]}
+      startTime="1UI"
+      endTime="127UI"
+    />` : ""}
+  </board>
+)`
+
+How much does trace length affect the signal at a receiving pin? Use [`tsci simulate`](../command-line/tsci-simulate.md) to compare two SN74LVC1G04 inverters spaced 180 mm and 10 mm apart.
+
+## Set up the experiment
+
+1. [Create a tscircuit project](../intro/quickstart-cli.md#manual-installation) and install [ngspice](https://ngspice.sourceforge.io/download.html).
+2. [Download TI’s SN74LVC1G04 IBIS model](https://www.ti.com/lit/zip/scem216c). Extract `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` to `models/sn74lvc1g04.ibs` in the project.
+3. Copy the example from the **Code** tab into `index.circuit.tsx`.
+
+## Simulate the 180 mm layout {#long-trace}
+
+The [IBIS declarations](../elements/simulation-ibismodel.mdx) select TI’s 3.3 V models for both chips. Each ground pin connects to the bottom copper pour through a via. For background on the model format, see [Analog Devices’ IBIS guide](https://www.analog.com/media/en/technical-documentation/application-notes/AN-715.pdf).
+
+The [channel](../elements/simulation-pcbdriverreceiverchannel.mdx) drives TX pin Y with a repeatable PRBS7 pattern and records the voltage at RX pin A. The [transient simulation](../elements/simulation-pcbtransientchannelsimulation.mdx) runs for 128 unit intervals (UI). At 40 Mbps, each UI lasts 25 ns.
+
+<CircuitPreview
+  code={boardCode(180)}
+  dangerouslyUseDifferentPreviewCode={true}
+  previewCode={boardCode(180, false)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
+/>
+
+```bash
+tsci simulate index.circuit.tsx --output first-run
+```
+
+In `first-run/channelSimulations/<id>/`, open `native-ibis-assembly.json` for the transmitted bits and `capture.json` for the receiver voltages. The charts below show the receiver voltage with the sample time and input thresholds marked.
+
+## Compare the same rising edge
+
+TX switches high at 325 ns. Sample RX 15 ns later, at **340 ns**. TI’s `LVC1G04_IN_33` model specifies a low at or below 0.8 V and a high at or above 2.0 V. The shaded band between those thresholds marks uncertain readings.
+
+![With 180 mm spacing, ringing brings RX down to 1.67 V at 340 ns.](/img/signal-integrity/voltage-180mm.png)
+
+At 180 mm, reflections cause the voltage to cross the high threshold several times. The sample lands at **1.67 V**, inside the uncertain range.
+
+Change TX’s `pcbX` to `-5` and RX’s to `5` to reduce the spacing to 10 mm. Keep the same test pattern and save the results separately.
+
+<CircuitPreview
+  code={boardCode(10)}
+  dangerouslyUseDifferentPreviewCode={true}
+  previewCode={boardCode(10, false)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
+/>
+
+```bash
+tsci simulate index.circuit.tsx --output short-run
+```
+
+![With 10 mm spacing, RX settles at 3.30 V by 340 ns.](/img/signal-integrity/voltage-10mm.png)
+
+At 10 mm, the signal settles at **3.30 V** by the same sample time, well above the high threshold.
+
+## Compare the eye diagrams {#sample-time}
+
+An [eye diagram](../elements/simulation-eyediagram.mdx) overlays successive two-bit windows. A wider opening gives the receiver more time to sample a stable signal. Here the window from `1UI` to `127UI` excludes the first and last bits.
+
+**180 mm spacing.** At 15 ns into each bit, 31 of 126 samples fall inside the shaded band.
+
+![Eye diagram with 180 mm spacing. Ringing narrows the opening at the dashed sample line.](/img/signal-integrity/eye-180mm.png)
+
+**10 mm spacing.** All 126 samples agree with TX at 15 ns.
+
+![Eye diagram with 10 mm spacing. The high and low curves stay clear of the shaded band at 15 ns.](/img/signal-integrity/eye-10mm.png)
+
+Move the sample to 16 ns and both layouts match TX on all 126 bits. That 1 ns difference shows why the shorter trace gives more timing margin in this simulation.
+
+The CLI marks these results as `candidate-unqualified`. Check overshoot and undershoot against the [device ratings](https://www.ti.com/product/SN74LVC1G04) before using a layout in hardware.

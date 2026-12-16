@@ -3,36 +3,37 @@ title: tsci simulate
 description: Run circuit simulations from the command line
 ---
 
-`tsci simulate` runs circuit simulations on your tscircuit designs. Currently it supports analog SPICE simulations.
+`tsci simulate <file>` runs the simulation defined in your file. It prints a table for [analog SPICE experiments](../guides/spice-simulation/introduction.mdx) or saves voltage samples for [signal integrity simulations](../guides/signal-integrity-simulation.mdx).
 
 ## Usage
 
 ```bash
-tsci simulate <subcommand> <file> [options]
+tsci simulate <file> [options]
 ```
 
-## Subcommands
-
-### `tsci simulate analog`
-
-Run an analog SPICE simulation on a circuit file.
-
-```bash
-tsci simulate analog <file> [options]
-```
-
-#### Arguments
+### Arguments
 - `file` *(required)* – path to a tscircuit `.tsx` or `.circuit.json` file
 
-#### Options
+### Options
 - `--disable-parts-engine` – disable the parts engine during circuit evaluation
+- `--output <directory>` – where to save signal integrity results (must not exist yet)
 
-The command generates a SPICE netlist from your circuit, runs the simulation, and prints the results in a table format.
+## Signal integrity
 
-## Example
+Follow the [two-chip example](../guides/signal-integrity-simulation.mdx) to install ngspice and set up the chip models.
 
 ```bash
-$ tsci simulate analog my-circuit.circuit.tsx
+tsci simulate board.circuit.tsx --output first-run
+```
+
+Each `<simulation.pcbtransientchannelsimulation>` writes a `channelSimulations/<id>/capture.json` file inside the results folder. Without `--output`, the CLI creates a timestamped folder under `.tscircuit/`. Analog experiments reject `--output`.
+
+Keep analog experiments and PCB channel simulations in separate input files. If an older design uses `spiceEngine="pcb_spice"`, migrate to `<simulation.pcbtransientchannelsimulation>` and regenerate any saved Circuit JSON.
+
+## Analog SPICE example
+
+```bash
+$ tsci simulate my-circuit.circuit.tsx
 ngspice 1 -> ngspice 1 -> 
 Note: No compatibility mode selected!
 
@@ -56,3 +57,13 @@ Index  time         v(n1)          v(n2)          v(vp_in1)      i(vsimulation_v
 4      1.600000e-5  1.005307e-2    1.005307e-2    2.010614e-2    -2.807686e-14                  
 5      3.200000e-5  2.010598e-2    2.010598e-2    4.021195e-2    -5.737260e-14                  
 ```
+
+## PCB return current
+
+Pass a TSX or Circuit JSON file that declares a [return-current experiment](../elements/simulation-pcbreturncurrentsimulation.mdx).
+
+```bash
+tsci simulate return-current board.circuit.tsx --frequency-hz 1000000
+```
+
+Run `tsci simulate return-current --help` for solver and output options.

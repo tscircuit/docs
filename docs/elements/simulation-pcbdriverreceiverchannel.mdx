@@ -1,0 +1,36 @@
+---
+title: <simulation.pcbdriverreceiverchannel />
+description: Choose which pin sends bits and where to measure the received signal.
+---
+
+`<simulation.pcbdriverreceiverchannel />` describes one signal inside a [PCB transient channel simulation](./simulation-pcbtransientchannelsimulation.mdx). It selects pins on an existing connection. Use a [trace](./trace.mdx) to connect the pins on the board.
+
+## Example
+
+Import `simulation` from `"tscircuit"`. Place this fragment inside `<simulation.pcbtransientchannelsimulation>` on the [example board](../guides/signal-integrity-simulation.mdx#long-trace).
+
+```tsx
+<simulation.pcbdriverreceiverchannel
+  name="DATA"
+  driverRef=".TX > .Y"
+  receiverRef=".RX > .A"
+  pattern="prbs7"
+/>
+```
+
+The driver sends a repeating test sequence from pin Y on TX. The simulator measures the voltage at pin A on RX. Use the name `DATA` in an [eye diagram](./simulation-eyediagram.mdx) to compare many bits on this channel.
+
+## Properties
+
+| Property | Description |
+| --- | --- |
+| `name` | Required channel name, unique within the experiment. |
+| `driverRef` | Required sending pin or differential pair. |
+| `receiverRef` | Required receiving pin, pair or array of receivers. |
+| `bitRate` | Override the experiment’s bit rate for this channel. Numbers are bits per second. |
+| `pattern` | Bits to send. Defaults to `"prbs7"`, a repeatable pseudorandom sequence. Other examples include `"clock"`, `"0110"`, `"0"` and `"1"`. |
+| `seed` | Starting value for a pseudorandom sequence. For `prbs7`, use an integer from 1 through 127. |
+| `offset` | Delay before transmission, in time or unit intervals at this channel’s rate. Numbers are milliseconds. Defaults to `"0UI"`. |
+| `driverDisabled` | Set to `true` to stop driving the line and ignore the pattern. Requires a model that can disable its output. Defaults to `false`. |
+
+A differential pair carries one signal on two pins. Use `{ p: ".RX > .P", n: ".RX > .N" }` for a pair. An array means multiple receivers. To choose an [IBIS model](./simulation-ibismodel.mdx) at an endpoint, use `{ pin, model }`.

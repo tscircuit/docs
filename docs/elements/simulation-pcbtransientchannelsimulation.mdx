@@ -1,0 +1,44 @@
+---
+title: <simulation.pcbtransientchannelsimulation />
+description: Set the bit rate and duration for a PCB signal integrity simulation.
+---
+
+`<simulation.pcbtransientchannelsimulation />` groups signals to simulate together over time. Add a [channel](./simulation-pcbdriverreceiverchannel.mdx) for each signal and [IBIS models](./simulation-ibismodel.mdx) for the chips on the board.
+
+## Example
+
+In the [two-chip example](../guides/signal-integrity-simulation.mdx), TX sends 40 million bits per second. One bit lasts 25 nanoseconds. This is one unit interval (UI), so `128UI` records 3,200 nanoseconds.
+
+```tsx
+import { simulation } from "tscircuit"
+
+export const DataTest = () => (
+  <simulation.pcbtransientchannelsimulation
+    name="DATA_TEST"
+    bitRate="40Mbps"
+    duration="128UI"
+    aggressorPattern="0"
+  >
+    <simulation.pcbdriverreceiverchannel
+      name="DATA"
+      driverRef=".TX > .Y"
+      receiverRef=".RX > .A"
+      pattern="prbs7"
+    />
+  </simulation.pcbtransientchannelsimulation>
+)
+```
+
+Place this experiment inside the board. Run [`tsci simulate`](../command-line/tsci-simulate.md) on the complete circuit to record the receiver voltage.
+
+## Properties
+
+| Property | Description |
+| --- | --- |
+| `name` | Experiment name used by [eye diagrams](./simulation-eyediagram.mdx). Required when the board has multiple channel simulations. |
+| `bitRate` | Required default rate in bits per second, such as `40000000` or `"40Mbps"`. |
+| `duration` | Positive recording length in time or UI at the experiment’s bit rate. Numbers are milliseconds. Omit for automatic duration. |
+| `aggressorPattern` | Pattern for other output pins that can interfere with the channels. Use `"0"` to drive them low or `"1"` to drive them high. |
+| `aggressorDisabled` | Set to `true` to put those outputs in a high-impedance state and ignore their pattern. Their models must support disabling the output. |
+| `allowUnroutedTraces` | Treat unrouted traces as ideal connections. Defaults to `false`. |
+| `nearbyCopperInclusionDistance` | Maximum gap in the board plane between the bounding boxes of channel copper and nearby copper. Numbers are millimeters. The default is 32 mm. |
