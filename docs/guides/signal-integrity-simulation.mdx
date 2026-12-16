@@ -5,6 +5,78 @@ description: Simulate a digital signal, read the voltage at the receiving pin, a
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
+export const modelCode = `import { simulation } from "tscircuit"
+
+const inverterIbis = {
+  ibisModelUrl: "models/sn74lvc1g04.ibs",
+  ibisComponentName: "LVC1G04_DBV",
+  ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
+  ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
+}
+
+`
+
+export const simulationCode = `
+
+    <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
+    <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
+    <simulation.pcbtransientchannelsimulation
+      name="DATA_TEST"
+      bitRate="40Mbps"
+      duration="128UI"
+      aggressorPattern="0"
+    >
+      <simulation.pcbdriverreceiverchannel
+        name="DATA"
+        driverRef=".TX > .Y"
+        receiverRef=".RX > .A"
+        pattern="prbs7"
+      />
+    </simulation.pcbtransientchannelsimulation>
+    <simulation.eyediagram
+      name="DATA_EYE"
+      simulationRef="DATA_TEST"
+      channelRef={["DATA"]}
+      startTime="1UI"
+      endTime="127UI"
+    />`
+
+export const boardCode = (spacing, withSimulation) => `${withSimulation ? modelCode : ""}const spacing = ${spacing} // mm
+
+const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
+
+const groundVia = [{ x: -1.1375, y: -2, via: true, toLayer: "bottom" as const }]
+
+export default () => (
+  <board
+    width="200mm"
+    height="20mm"
+    layers={2}
+    fabricatorPreset="jlcpcb_standard"
+  >
+    <chip
+      name="TX"
+      manufacturerPartNumber="SN74LVC1G04DBV"
+      footprint="sot23_5"
+      pcbX={-spacing / 2}
+      pinLabels={pins}
+    />
+    <chip
+      name="RX"
+      manufacturerPartNumber="SN74LVC1G04DBV"
+      footprint="sot23_5"
+      pcbX={spacing / 2}
+      pinLabels={pins}
+    />
+    <trace from=".TX > .VCC" to="net.VCC" />
+    <trace from=".TX > .GND" to="net.GND" pcbPath={groundVia} />
+    <trace from=".RX > .VCC" to="net.VCC" />
+    <trace from=".RX > .GND" to="net.GND" pcbPath={groundVia} />
+    <trace from=".TX > .Y" to=".RX > .A" />
+    <copperpour connectsTo="net.GND" layer="bottom" />${withSimulation ? simulationCode : ""}
+  </board>
+)`
+
 How much does trace length affect the signal at a receiving pin? Use [`tsci simulate`](../command-line/tsci-simulate.md) to compare two SN74LVC1G04 inverters spaced 180 mm and 10 mm apart.
 
 ## Set up the experiment
@@ -18,79 +90,15 @@ The [IBIS declarations](../elements/simulation-ibismodel.mdx) select TI’s 3.3 
 
 The [channel](../elements/simulation-pcbdriverreceiverchannel.mdx) drives TX pin Y with a repeatable PRBS7 pattern and records the voltage at RX pin A. The [transient simulation](../elements/simulation-pcbtransientchannelsimulation.mdx) runs for 128 unit intervals (UI). At 40 Mbps, each UI lasts 25 ns.
 
-Save the following as `index.circuit.tsx`.
+The preview shows the board layout. Save the complete example from the **Code** tab as `index.circuit.tsx` to run the simulation locally.
 
 <CircuitPreview
-  codeOnly
-  code={`
-  import { simulation } from "tscircuit"
-
-  const spacing = 180 // mm
-
-  const inverterIbis = {
-    ibisModelUrl: "models/sn74lvc1g04.ibs",
-    ibisComponentName: "LVC1G04_DBV",
-    ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
-    ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
-  }
-
-  const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
-
-  const groundVia = [{ x: -1.1375, y: -2, via: true, toLayer: "bottom" as const }]
-
-  export default () => (
-    <board
-      width="200mm"
-      height="20mm"
-      layers={2}
-      fabricatorPreset="jlcpcb_standard"
-    >
-      <chip
-        name="TX"
-        manufacturerPartNumber="SN74LVC1G04DBV"
-        footprint="sot23_5"
-        pcbX={-spacing / 2}
-        pinLabels={pins}
-      />
-      <chip
-        name="RX"
-        manufacturerPartNumber="SN74LVC1G04DBV"
-        footprint="sot23_5"
-        pcbX={spacing / 2}
-        pinLabels={pins}
-      />
-      <trace from=".TX > .VCC" to="net.VCC" />
-      <trace from=".TX > .GND" to="net.GND" pcbPath={groundVia} />
-      <trace from=".RX > .VCC" to="net.VCC" />
-      <trace from=".RX > .GND" to="net.GND" pcbPath={groundVia} />
-      <trace from=".TX > .Y" to=".RX > .A" />
-      <copperpour connectsTo="net.GND" layer="bottom" />
-
-      <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
-      <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
-      <simulation.pcbtransientchannelsimulation
-        name="DATA_TEST"
-        bitRate="40Mbps"
-        duration="128UI"
-        aggressorPattern="0"
-      >
-        <simulation.pcbdriverreceiverchannel
-          name="DATA"
-          driverRef=".TX > .Y"
-          receiverRef=".RX > .A"
-          pattern="prbs7"
-        />
-      </simulation.pcbtransientchannelsimulation>
-      <simulation.eyediagram
-        name="DATA_EYE"
-        simulationRef="DATA_TEST"
-        channelRef={["DATA"]}
-        startTime="1UI"
-        endTime="127UI"
-      />
-    </board>
-  )
-  `}
+  code={boardCode(180, true)}
+  dangerouslyUseDifferentPreviewCode={true}
+  previewCode={boardCode(180, false)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
 />
 
 ```bash
@@ -107,7 +115,16 @@ TX switches high at 325 ns. Sample RX 15 ns later, at **340 ns**. TI’s `LVC1G0
 
 At 180 mm, reflections cause the voltage to cross the high threshold several times. The sample lands at **1.67 V**, inside the uncertain range.
 
-Change `spacing` from `180` to `10` and run the same simulation again. Save the results in a separate directory so you can compare the two layouts.
+Change `spacing` from `180` to `10` and save the second run separately.
+
+<CircuitPreview
+  code={boardCode(10, true)}
+  dangerouslyUseDifferentPreviewCode={true}
+  previewCode={boardCode(10, false)}
+  defaultView="pcb"
+  splitView={false}
+  hideSchematicTab
+/>
 
 ```bash
 tsci simulate index.circuit.tsx --output short-run

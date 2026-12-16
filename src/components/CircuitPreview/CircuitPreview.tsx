@@ -126,18 +126,9 @@ const TryInEditorLink = ({ href }: { href: string }) => (
   </a>
 )
 
-export default function CircuitPreview(
-  props:
-    | { codeOnly: true; code: string }
-    | ({ codeOnly?: false } & Parameters<typeof LiveCircuitPreview>[0]),
-) {
-  if (props.codeOnly) {
-    return <CodeBlock language="tsx">{props.code.trim()}</CodeBlock>
-  }
-  return <LiveCircuitPreview {...props} />
-}
-
-function LiveCircuitPreview({
+export default function CircuitPreview({
+  dangerouslyUseDifferentPreviewCode = false,
+  previewCode,
   code,
   circuitJson,
   pcbImageUrl,
@@ -179,6 +170,9 @@ function LiveCircuitPreview({
   showDebugObjects = false,
   wrapCode = true,
 }: {
+  /** Only for examples that require resources unavailable to the hosted renderer. */
+  dangerouslyUseDifferentPreviewCode?: boolean
+  previewCode?: string
   code?: string
   /** Precompiled preview data for APIs newer than the hosted evaluator. */
   circuitJson?: Record<string, unknown>[]
@@ -228,13 +222,22 @@ function LiveCircuitPreview({
   showDebugObjects?: boolean
   wrapCode?: boolean
 }) {
+  if (
+    dangerouslyUseDifferentPreviewCode !== (previewCode !== undefined) ||
+    (dangerouslyUseDifferentPreviewCode &&
+      (!code?.trim() || !previewCode?.trim() || fsMap))
+  ) {
+    throw new Error(
+      "Separate preview code requires dangerouslyUseDifferentPreviewCode, code and previewCode for a single file.",
+    )
+  }
   const { isDarkTheme } = useColorMode()
   const windowSize = useWindowSize()
   const [currentFile, setCurrentFile] = useState<string>(
     entrypoint ?? mainComponentPath ?? Object.keys(fsMap ?? {})[0],
   )
   const normalizedCode =
-    normalizeCircuitPreviewCode(code) ??
+    normalizeCircuitPreviewCode(previewCode ?? code) ??
     normalizeCircuitPreviewCode(Object.values(fsMap ?? {})[0]) ??
     ""
   const normalizedFsMap = normalizeCircuitPreviewFsMap(fsMap)
@@ -483,7 +486,9 @@ function LiveCircuitPreview({
   const showSimulationSelector =
     showSimulationGraph && simulationExperimentNames.length > 1
 
-  const currentCode = normalizedFsMap?.[currentFile] ?? normalizedCode
+  const currentCode = dangerouslyUseDifferentPreviewCode
+    ? code!
+    : (normalizedFsMap?.[currentFile] ?? normalizedCode)
   const [formattedCode, setFormattedCode] = useState<{
     source: string
     filename: string
@@ -491,6 +496,7 @@ function LiveCircuitPreview({
   }>()
 
   useEffect(() => {
+    if (dangerouslyUseDifferentPreviewCode) return
     let cancelled = false
     // Load the formatter separately so it does not block the initial preview.
     import("./format-preview-code")
@@ -506,9 +512,10 @@ function LiveCircuitPreview({
     return () => {
       cancelled = true
     }
-  }, [currentCode, currentFile])
+  }, [currentCode, currentFile, dangerouslyUseDifferentPreviewCode])
 
   const displayCode =
+    !dangerouslyUseDifferentPreviewCode &&
     formattedCode?.source === currentCode &&
     formattedCode.filename === currentFile
       ? formattedCode.code
