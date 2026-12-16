@@ -126,7 +126,18 @@ const TryInEditorLink = ({ href }: { href: string }) => (
   </a>
 )
 
-export default function CircuitPreview({
+export default function CircuitPreview(
+  props:
+    | { codeOnly: true; code: string }
+    | ({ codeOnly?: false } & Parameters<typeof LiveCircuitPreview>[0]),
+) {
+  if (props.codeOnly) {
+    return <CodeBlock language="tsx">{props.code.trim()}</CodeBlock>
+  }
+  return <LiveCircuitPreview {...props} />
+}
+
+function LiveCircuitPreview({
   code,
   circuitJson,
   pcbImageUrl,
