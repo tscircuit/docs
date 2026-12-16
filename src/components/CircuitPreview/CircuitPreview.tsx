@@ -486,9 +486,9 @@ export default function CircuitPreview({
   const showSimulationSelector =
     showSimulationGraph && simulationExperimentNames.length > 1
 
-  const currentCode = dangerouslyUseDifferentPreviewCode
-    ? code!
-    : (normalizedFsMap?.[currentFile] ?? normalizedCode)
+  const displayOverride = dangerouslyUseDifferentPreviewCode ? code : undefined
+  const currentCode =
+    displayOverride ?? normalizedFsMap?.[currentFile] ?? normalizedCode
   const [formattedCode, setFormattedCode] = useState<{
     source: string
     filename: string
