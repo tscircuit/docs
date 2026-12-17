@@ -47,4 +47,4 @@ Preview:
 Only public, built references with published power requirements are matched.
 The output directory must not already exist. No-match searches create no files.
 
-For the browser workflow, see [Power Designer](../guides/importing-modules-and-chips/using-power-designer.md).
+For the browser workflow, see [Power Design](../guides/importing-modules-and-chips/using-power-design.md).

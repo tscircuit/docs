@@ -1,10 +1,10 @@
 ---
-title: Power Designer
+title: Power Design
 description: Find, preview, and reuse power-supply reference circuits in your browser
 sidebar_position: 6
 ---
 
-Use [Power Designer](https://tscircuit.com/power-designer) to find reference
+Use [Power Design](https://tscircuit.com/power-design) to find reference
 circuits matching your input voltage range, output voltage, and maximum load.
 
 1. Enter your requirements and click **Find Circuits**. For example, try
@@ -13,10 +13,11 @@ circuits matching your input voltage range, output voltage, and maximum load.
    appears when simulation results are available.
 3. Adjust **Parameters** when available. The preview and **TSX Usage** update
    with your selection.
-4. Click **Copy TSX** below the viewer to reuse the circuit in your project, or
-   **Open Reference** to open its customization page in a new tab.
+4. For a published reference, click **Copy TSX** below the viewer to reuse the
+   circuit in your project, or **Open Reference** to customize it in a new tab.
+   For a built-in example, click **Open in Editor** to edit the circuit.
 
-![Power Designer showing a TPS62160 reference with voltage requirements, output voltage parameters, and a schematic](/img/power-designer.png)
+![Power Design showing a TPS62160 reference with voltage requirements, output voltage parameters, and a schematic](/img/power-design.png)
 
 If nothing matches, change the requirements or choose **Browse Catalog** to
 view all references.

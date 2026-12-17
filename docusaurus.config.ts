@@ -118,6 +118,10 @@ const config: Config = {
       {
         redirects: [
           {
+            to: "/guides/importing-modules-and-chips/using-power-design",
+            from: "/guides/importing-modules-and-chips/using-power-designer",
+          },
+          {
             to: "/guides/ordering-prototypes",
             from: "/building-electronics/ordering-prototypes",
           },
