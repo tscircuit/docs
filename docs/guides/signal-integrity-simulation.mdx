@@ -76,6 +76,10 @@ How much does trace length affect the signal at a receiving pin? Use [`tsci simu
 
 ## Set up the experiment
 
+:::caution[Two-layer stackup compatibility]
+With `tscircuit@0.0.3369`, the two-layer `jlcpcb_standard` preset in this example omits the dielectric reference frequency, loss tangent, copper roughness and solder mask layers. The signal integrity pipeline (v0.1.64) requires these properties and stops before loading the IBIS model. Use a complete stackup for your board and regenerate any saved Circuit JSON before running the simulation.
+:::
+
 1. [Create a tscircuit project](../intro/quickstart-cli.md#manual-installation) and install [ngspice](https://ngspice.sourceforge.io/download.html).
 2. [Download TI’s SN74LVC1G04 IBIS model](https://www.ti.com/lit/zip/scem216c). Extract `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` to `models/sn74lvc1g04.ibs` in the project.
 3. Copy the example from the **Code** tab into `index.circuit.tsx`.
