@@ -12,7 +12,7 @@ tsci simulate <file> [options]
 ```
 
 ### Arguments
-- `file` *(required)* – path to a tscircuit `.tsx` source file
+- `file` *(required)* – path to a tscircuit `.tsx` or `.circuit.json` file
 
 ### Options
 - `--disable-parts-engine` – disable the parts engine during circuit evaluation
@@ -31,7 +31,7 @@ With `--workers 8`, up to eight independent experiments can run at once. Coupled
 
 Each `<simulation.pcbtransientchannelsimulation>` writes a `channelSimulations/<id>/capture.json` file inside the results folder. Without `--output`, the CLI creates a timestamped folder under `.tscircuit/`. Analog experiments reject both `--output` and `--workers`.
 
-Keep analog experiments and PCB channel simulations in separate input files. If an older design uses `spiceEngine="pcb_spice"`, migrate to `<simulation.pcbtransientchannelsimulation>` before running the simulation.
+Use ngspice for analog experiments. Run analog experiments and PCB channel simulations in separate input files. If an older design uses `spiceEngine="pcb_spice"`, migrate to `<simulation.pcbtransientchannelsimulation>` and regenerate any saved Circuit JSON.
 
 ## Analog SPICE example
 
@@ -63,7 +63,7 @@ Index  time         v(n1)          v(n2)          v(vp_in1)      i(vsimulation_v
 
 ## PCB return current
 
-Pass a `.tsx` file that declares a [return-current experiment](../elements/simulation-pcbreturncurrentsimulation.mdx).
+Pass a TSX or Circuit JSON file that declares a [return-current experiment](../elements/simulation-pcbreturncurrentsimulation.mdx).
 
 ```bash
 tsci simulate return-current board.circuit.tsx --frequency-hz 1000000
