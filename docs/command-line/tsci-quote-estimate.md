@@ -11,8 +11,14 @@ tsci quote estimate --quantity 100 --assembled 100
 ```
 
 `--quantity` sets how many PCBs to fabricate. `--assembled` sets how many of
-those PCBs get components. **With `--quantity 100` alone, only 2 boards get
-assembled** and the other 98 are bare.
+those PCBs get components. With `--quantity 100` alone, the estimate covers
+**2 assembled boards and 98 bare PCBs**.
+
+[![Terminal summary for 100 CH32X035 NEMA17 stepper driver boards with JLCPCB fabrication, assembly, parts, shipping, and taxes](/img/tsci-quote-estimate-nema17-100.png)](/img/tsci-quote-estimate-nema17-100.png)
+
+In this NEMA17 example, the boards, assembly, and parts cost an estimated
+$329.59. Shipping, duties, fees, and taxes bring the estimate to **$856.17
+for the batch**, or **$8.56 per assembled board**.
 
 ## Choose a board
 
@@ -76,3 +82,7 @@ CircuitHub estimates include boards, parts, and assembly for each service
 option. They exclude shipping and tax. Use `--quantity` for the number of
 assembled boards and `--json` for structured output. JLCPCB-specific options
 such as `--assembled` and `--carrier` don't apply.
+
+To request offers directly from CircuitHub, use
+[`tsci quote create`](/command-line/tsci-quote-create). See
+[`tsci quote`](/command-line/tsci-quote) for all quoting commands.
