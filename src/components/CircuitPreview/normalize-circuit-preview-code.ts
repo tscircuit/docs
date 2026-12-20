@@ -1,5 +1,5 @@
 const normalizeCommonJsxReturnIndentation = (source: string) => {
-  const lines = source.trim().split("\n")
+  const lines = source.replace(/\r\n?/g, "\n").trim().split("\n")
 
   for (let lineIndex = 0; lineIndex < lines.length - 1; lineIndex++) {
     const line = lines[lineIndex]
@@ -18,22 +18,20 @@ const normalizeCommonJsxReturnIndentation = (source: string) => {
       continue
     }
 
-    return lines
-      .map((candidateLine, candidateIndex) => {
-        if (
-          candidateIndex <= lineIndex ||
-          candidateIndex >= closingLineIndex ||
-          candidateLine.trim() === ""
-        ) {
-          return candidateLine
-        }
+    for (
+      let candidateIndex = lineIndex + 1;
+      candidateIndex < closingLineIndex;
+      candidateIndex++
+    ) {
+      if (lines[candidateIndex].trim() !== "") {
+        lines[candidateIndex] = `  ${lines[candidateIndex]}`
+      }
+    }
 
-        return `  ${candidateLine}`
-      })
-      .join("\n")
+    lineIndex = closingLineIndex
   }
 
-  return source.trim()
+  return lines.join("\n")
 }
 
 export const normalizeCircuitPreviewCode = (

@@ -5,14 +5,16 @@ function convertTabsToMarkdown(content) {
   const tabsPattern = /<Tabs[^>]*>([\s\S]*?)<\/Tabs>/g
 
   return content.replace(tabsPattern, (fullMatch, tabsContent) => {
-    const tabItemPattern =
-      /<TabItem\s+[^>]*value="([^"]*)"[^>]*label="([^"]*)"[^>]*>([\s\S]*?)<\/TabItem>/g
+    const tabItemPattern = /<TabItem\s+([^>]*)>([\s\S]*?)<\/TabItem>/g
 
     let result = []
     let match
 
     while ((match = tabItemPattern.exec(tabsContent)) !== null) {
-      const [, value, label, itemContent] = match
+      const [, attrs, itemContent] = match
+      const labelMatch = attrs.match(/\blabel="([^"]*)"/)
+      const valueMatch = attrs.match(/\bvalue="([^"]*)"/)
+      const label = labelMatch?.[1] || valueMatch?.[1] || ""
 
       const cleanContent = itemContent
         .split("\n")
@@ -20,7 +22,7 @@ function convertTabsToMarkdown(content) {
         .join("\n")
         .trim()
 
-      result.push(`**${label}:**\n\n${cleanContent}`)
+      result.push(label ? `**${label}:**\n\n${cleanContent}` : cleanContent)
     }
 
     return result.join("\n\n---\n\n")
@@ -93,7 +95,12 @@ function cleanMarkdownForDisplay(content, filepath) {
       const varMatch = srcExpr.match(/^(\w+)$/)
       if (varMatch) {
         const varName = varMatch[1]
-        const resolvedPath = imageImports[varName] || varName
+        const resolvedPath = Object.prototype.hasOwnProperty.call(
+          imageImports,
+          varName,
+        )
+          ? imageImports[varName]
+          : varName
         return `![${alt}](${resolvedPath})`
       }
       return match
@@ -138,7 +145,7 @@ function cleanMarkdownForDisplay(content, filepath) {
   content = content.replace(/^\s*\n/, "")
 
   codeBlocks.forEach((block, index) => {
-    content = content.replace(`__CODE_BLOCK_${index}__`, block)
+    content = content.replace(`__CODE_BLOCK_${index}__`, () => block)
   })
 
   return content

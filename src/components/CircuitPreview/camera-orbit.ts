@@ -18,7 +18,10 @@ const cameraDirections: Record<string, [number, number, number]> = {
 
 export function getCameraOrbit(preset?: string): string {
   // getBestCameraPosition reflects the default camera's X coordinate.
-  const [x, y, z] = cameraDirections[preset ?? ""] ?? [0.7, 1.2, -0.8]
+  const [x, y, z] =
+    preset && Object.prototype.hasOwnProperty.call(cameraDirections, preset)
+      ? cameraDirections[preset]
+      : [0.7, 1.2, -0.8]
   const theta = (Math.atan2(x, z) * 180) / Math.PI
   const phi = (Math.acos(y / Math.hypot(x, y, z)) * 180) / Math.PI
   return `${theta}deg ${phi}deg auto`

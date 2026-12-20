@@ -17,7 +17,10 @@ export function create3dAssetUrls(
   if (cameraPreset) url.searchParams.set("camera_preset", cameraPreset)
   if (explosion?.throughStageRef !== undefined)
     url.searchParams.set("explosion_stage", explosion.throughStageRef)
-  if (explosion?.stageProgress !== undefined)
+  if (
+    explosion?.stageProgress !== undefined &&
+    Number.isFinite(explosion.stageProgress)
+  )
     url.searchParams.set("explosion_progress", String(explosion.stageProgress))
   // Real boards exceed URL limits. Keep their compressed input in a POST body
   // shared by the image and model requests, so the cache sees the same circuit.
