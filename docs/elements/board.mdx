@@ -35,7 +35,7 @@ import CircuitPreview from '@site/src/components/CircuitPreview'
 | `layers` | `1 \| 2 \| 4 \| 6 \| 8 \| 10` | Specify the number of copper layers in the board stackup. Defaults to 2 layers. |
 | `allowBlindAndBuriedVias` | `boolean` | Allow partial-stack autorouter vias. Defaults to `false` (full-stack vias); confirm manufacturer support before enabling. |
 | `defaultViaTenting` | `boolean \| string` | Default solder-mask coverage for vias. Accepts the same values as [`via.tented`](./via.mdx#via-tenting); an explicit `tented` prop on a via overrides it. See [Default via tenting](#default-via-tenting). |
-| `autorouter` | `'auto' \| 'auto-local' \| 'fanout' \| 'laser_prefab' \| 'auto_jumper' \| AutorouterConfig` | Select a built-in autorouter preset or provide a configuration object. |
+| `autorouter` | `'auto' \| 'auto-local' \| 'fanout' \| 'laser_prefab' \| 'auto_jumper' \| 'krt' \| AutorouterConfig` | Select an [autorouter preset](#setting-the-autorouter) or provide a configuration object. |
 | `autorouterEffortLevel` | `'1x' \| '2x' \| '5x' \| '10x' \| '100x'` | Increase autorouter compute effort for harder routing problems (higher values are slower and can improve completion rate). |
 | `autorouterVersion` | `'beta_pipeline1' \| 'beta_pipeline3' \| 'beta_pipeline4' \| 'beta_pipeline5' \| 'beta_pipeline7' \| 'beta_pipeline9' \| 'latest'` | Pin routing to a known autorouter implementation when comparing routing behavior across versions. Unknown values fall back to `latest` with a warning. |
 | `routingDisabled` | `boolean` | Skip routing to speed up development. |
@@ -336,6 +336,28 @@ Usually you'll want to use an autorouter preset:
 - `autorouter="bus_lanes"` - Route selected bus connections with local pad dogbones as needed and no interconnect vias. Prefer a [bus-lanes routing phase](./autoroutingphase.mdx#route-bus-lanes-without-layer-changes) so remaining connections can use the global router.
 - `autorouter="laser_prefab"` - Reserve prefabricated vias that can be reassigned during routing. Ideal for rapid-turn PCBs produced with laser ablation and mechanical drilling templates. See the [ViaGrid / Prefabricated Vias guide](../guides/tscircuit-essentials/using-viagrid-prefabricated-vias-with-autorouter.mdx) for a complete walkthrough.
 - `autorouter="auto_jumper"` - Route single-layer boards by inserting jumper wires when traces would otherwise cross. See the [Single Layer Jumper Autorouting guide](../guides/tscircuit-essentials/single-layer-jumper-autorouting.mdx) for a complete walkthrough.
+- `autorouter="krt"` - [Route locally with KiCad Routing Tools](#route-with-kicad-routing-tools).
+
+### Route with KiCad Routing Tools
+
+To use KiCad Routing Tools (KRT) with the tscircuit CLI, set `autorouter="krt"`
+on your `<board />` and run `tsci build`. This example connects two test pads
+around a mounting hole.
+
+<CircuitPreview defaultView="pcb" code={`
+  export default () => (
+    <board width="16mm" height="8mm" autorouter="krt">
+      <testpoint name="TP1" pcbX={-5} padDiameter="1.5mm" doNotPlace />
+      <testpoint name="TP2" pcbX={5} padDiameter="1.5mm" doNotPlace />
+      <hole diameter="3mm" />
+      <trace name="CONTINUITY" from=".TP1 > .pin1" to=".TP2 > .pin1" />
+    </board>
+  )
+`} />
+
+If you use `@tscircuit/core` directly, run `bun add @tscircuit/krt-wasm`.
+Import `createKiCadRoutingToolsAutorouter` from `@tscircuit/krt-wasm` and set
+`autorouter={{ algorithmFn: createKiCadRoutingToolsAutorouter() }}` on the board.
 
 ### Tuning Router Work with `autorouterEffortLevel`
 
