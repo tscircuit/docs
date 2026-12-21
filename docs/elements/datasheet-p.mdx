@@ -1,0 +1,28 @@
+---
+title: <datasheet.p />
+description: Write a datasheet paragraph with inline formatting, links and cross-references.
+---
+
+Use `<ds.p>` for a paragraph inside a [datasheet](./datasheet-document.mdx).
+The renderer wraps its contents to the available width.
+
+```tsx
+<ds.group>
+  <ds.p>
+    With <strong>SEL</strong> high, V<sub>OUT</sub> is twice V<sub>IN</sub>.
+    Read the <a href="https://docs.tscircuit.com">documentation</a>.
+  </ds.p>
+  <ds.p tone="note">The example assumes ideal gain.</ds.p>
+</ds.group>
+```
+
+| Property | Description |
+| --- | --- |
+| `children` | Required inline content. Text and numbers can appear alongside the inline elements below. |
+| `tone` | `"body"` (default) or `"note"` for smaller text. |
+| `name` | Optional block name. |
+
+Use `<strong>`, `<em>`, `<code>`, `<sub>`, `<sup>` and `<a href="…">`
+with plain text or numbers inside each tag. Put formatting tags next to
+each other, since nesting them is unsupported. Use [`<ds.ref>`](./datasheet-ref.mdx)
+for an internal reference and [`<ds.code>`](./datasheet-code.mdx) for a separate code block.

@@ -1,0 +1,22 @@
+---
+title: <datasheet.header />
+description: Give a group of datasheet blocks a short unnumbered heading.
+---
+
+Use `<ds.header>` for a local heading such as a calculation or test setup.
+It stays out of the [table of contents](./datasheet-contents.mdx).
+
+```tsx
+<ds.header title="Worked example">
+  <ds.p>Set VIN to 0.75 V and select a gain of two.</ds.p>
+  <ds.code>0.75 V × 2 = 1.50 V</ds.code>
+</ds.header>
+```
+
+`title` is required. The children, `name` and [`region`](./datasheet-region.mdx)
+are optional. Use [`<ds.section>`](./datasheet-section.mdx) for a heading
+that readers can reference by number.
+
+For text that repeats at the top of a page, set `runningTitle` on
+[`<ds.page>`](./datasheet-page.mdx). Set the running logo on
+[`<ds.document>`](./datasheet-document.mdx).

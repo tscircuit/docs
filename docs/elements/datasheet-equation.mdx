@@ -1,0 +1,28 @@
+---
+title: <datasheet.equation />
+description: Typeset a numbered LaTeX equation with a plain-language reading.
+---
+
+Give `<ds.equation>` a LaTeX expression and an accessible description.
+Core numbers equations in reading order and lets you
+[refer to them](./datasheet-ref.mdx) by name.
+
+```tsx
+<ds.group>
+  <ds.equation
+    name="gain"
+    latex={String.raw`G = \frac{V_{out}}{V_{in}}`}
+    alt="Gain equals the output voltage divided by the input voltage."
+  />
+  <ds.p>Use <ds.ref to="gain" /> when the input voltage is nonzero.</ds.p>
+</ds.group>
+```
+
+| Property | Description |
+| --- | --- |
+| `latex` | Required math source without surrounding dollar signs or display delimiters. `String.raw` preserves backslashes in commands such as `\frac`. |
+| `alt` | Required plain-language reading of the expression. |
+| `name` | Optional target for a reference. |
+
+<a href="/examples/datasheet/gain2-2.svg">Page 2 of the GAIN2 example</a> pairs a
+numbered equation with a [plot](./datasheet-plot.mdx) of the same relationship.

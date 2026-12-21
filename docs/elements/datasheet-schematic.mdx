@@ -1,0 +1,44 @@
+---
+title: <datasheet.schematic />
+description: Render circuit TSX as a datasheet figure with independent parts and nets.
+---
+
+Put ordinary tscircuit elements inside `<ds.schematic>`. Each figure has its
+own circuit, so a resistor named R1 can appear in several figures and on
+the board without sharing connections or adding parts to the board.
+
+```tsx
+<ds.schematic
+  name="pullup"
+  caption="Enable input with a pull-up"
+  alt="A 10 kΩ resistor connects EN to VCC."
+>
+  <resistor name="R1" resistance="10k" schRotation="90deg" />
+  <trace from="R1.pin1" to="net.VCC" />
+  <trace from="R1.pin2" to="net.EN" />
+</ds.schematic>
+```
+
+The figure must contain something drawable. To mark the two states of a
+chip input, add [`<ds.pinstate>`](./datasheet-pinstate.mdx) beside the chip.
+<a href="/examples/datasheet/gain2-1.svg">Page 1 of GAIN2</a> shows an example.
+
+## Properties
+
+| Property | Description |
+| --- | --- |
+| `children` | Required circuit TSX. Use normal components, nets, traces and schematic placement props. |
+| `alt` | Required text describing the circuit. |
+| `caption` | Text below the figure. A caption adds a figure number by default. |
+| `name` | Optional [reference](./datasheet-ref.mdx) target. |
+| `numbered` | Set to `false` to omit the figure number. |
+| `size` | `"compact"`, `"regular"` (default) or `"wide"`. |
+| `showComponentValues` | Set to `false` to hide value labels such as 10 kΩ in this figure. The resistance and reference designator stay intact. |
+| `labelWeight` | `"normal"` or `"bold"` for schematic labels. |
+| `viewport` | `{ minX, minY, maxX, maxY }` in schematic coordinates. Each maximum must exceed its minimum. |
+| `aspectRatio` | Positive width divided by height. Defaults to the viewport ratio when set, otherwise 5/3. |
+| `region` | [Placement on the printed page](./datasheet-region.mdx), in points. |
+
+When exporting [the document](./datasheet-document.mdx#export-svg-pages),
+wait for `circuit.renderUntilSettled()` before reading Circuit JSON so all
+schematic elements are available.

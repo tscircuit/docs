@@ -1,0 +1,48 @@
+---
+title: <datasheet.table />
+description: Describe datasheet tables with captions, column groups, test conditions and notes.
+---
+
+`<ds.table>` takes column headings and rows of strings or numbers. A caption
+adds a table number by default. Use `name` to [refer to the table](./datasheet-ref.mdx)
+from a paragraph.
+
+```tsx
+<ds.table
+  name="gain"
+  caption="Output voltage by gain setting"
+  testConditions="EN high, ideal gain"
+  columns={["SEL", "VIN (V)", "Gain", "VOUT (V)"]}
+  groups={[{ title: "Inputs", span: 2 }, { title: "Response", span: 2 }]}
+  widths={[1, 2, 1, 2]}
+  rows={[
+    ["Low", 0.25, 1, 0.25],
+    ["Low", 0.75, 1, 0.75],
+    ["High", 0.25, 2, 0.5],
+    ["High", 0.75, 2, 1.5],
+  ]}
+  mergeColumns={["SEL", "Gain"]}
+  notes={["Calculated values for the GAIN2 example."]}
+/>
+```
+
+## Properties
+
+| Property | Description |
+| --- | --- |
+| `columns` | Required nonempty array of headings. |
+| `rows` | Required nonempty array of rows. Supply one cell per heading in the same order. |
+| `name` | Unique reference target within the document. |
+| `caption` | Text above the table. Without a caption the table consumes no number. |
+| `showTableNumber` | Set to `false` to print a caption without a number. |
+| `testConditions` | Text above the headings that applies to every row. |
+| `widths` | One positive weight per column. A weight of 2 takes twice the width of a weight of 1. |
+| `minRowHeight` | Minimum row height in points. |
+| `mergeColumns` | Names of columns where adjacent equal values should appear once. Each selected heading must identify exactly one column. |
+| `groups` | Upper header cells defined by `{ title, span }`. Positive integer spans must cover every column exactly once. |
+| `rowGroups` | Section labels defined by `{ start, title }`. Use increasing zero-based row indices within `rows`. |
+| `notes` | Strings to print below the table. |
+
+For example, adding `rowGroups={[{ start: 0, title: "Unity" }, { start: 2, title: "Double" }]}`
+to this table places a label above each pair of rows. For a terminal list,
+[`<ds.pinout>`](./datasheet-pinout.mdx) generates the diagram and table from the same pin data.

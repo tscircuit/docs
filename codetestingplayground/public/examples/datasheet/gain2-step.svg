@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" role="img" aria-label="Output step when SEL goes high at a constant 0.75 V input">
+  <g font-family="Arial, sans-serif" font-size="14" fill="#1b2024">
+    <path d="M150 13V166" stroke="#808891" stroke-dasharray="4 4"/>
+    <path d="M76 62H150V25H340" stroke="#174d8d" fill="none" stroke-width="2.5"/>
+    <path d="M76 146H150V96H340" stroke="#b33224" fill="none" stroke-width="2.5"/>
+    <text x="8" y="46">SEL</text>
+    <text x="8" y="126">VOUT</text>
+    <text x="86" y="54">Low</text>
+    <text x="161" y="45">High</text>
+    <text x="85" y="138">0.75 V</text>
+    <text x="161" y="116">1.50 V</text>
+    <path d="M76 167H340l-7-4m7 4-7 4" stroke="#1b2024" fill="none"/>
+    <text x="208" y="188" text-anchor="middle">Time</text>
+  </g>
+</svg>

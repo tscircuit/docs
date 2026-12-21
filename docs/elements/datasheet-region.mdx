@@ -1,0 +1,39 @@
+---
+title: <datasheet.region />
+description: Position a block in a measured area of a datasheet page.
+---
+
+Use `<ds.region>` to put a callout or figure at a fixed position on a
+[page](./datasheet-page.mdx). Measurements are in points (72 per inch)
+from the top-left corner of the paper. X increases to the right and Y
+increases downward.
+
+```tsx
+<ds.region minX={40} minY={610} width={532} height={85} framed>
+  <ds.header title="Test conditions">
+    <ds.p>Hold VIN at 0.75 V while switching SEL.</ds.p>
+  </ds.header>
+</ds.region>
+```
+
+| Property | Description |
+| --- | --- |
+| `minY` | Required nonnegative distance from the top edge. |
+| `minX` | Nonnegative distance from the left edge. Defaults to the left content margin. |
+| `width` | Positive width. Defaults to the space up to the right content margin. |
+| `height` | Positive height. If omitted, content can extend toward the bottom of the page. |
+| `framed` | Draws a border and adds six points of padding inside each edge. |
+| `name` | Optional block name. |
+
+Reserve enough room for the children. A region outside the page or content
+that overflows its bounds causes a render error. Check that the region
+clears earlier content, since its coordinates are absolute.
+
+For one section, header, image, schematic or plot, the `region` prop accepts
+the same coordinates and `framed` setting.
+
+```tsx
+<ds.header title="Test conditions" region={{ minY: 610, height: 85, framed: true }}>
+  <ds.p>Hold VIN at 0.75 V while switching SEL.</ds.p>
+</ds.header>
+```

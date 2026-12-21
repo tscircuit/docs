@@ -1,0 +1,30 @@
+---
+title: <datasheet.pinstate />
+description: Label the low and high states beside a schematic pin.
+---
+
+Place `<ds.pinstate>` inside [`<ds.schematic>`](./datasheet-schematic.mdx).
+It draws a step and two labels next to a pin after schematic layout.
+The annotation leaves the electrical connections unchanged.
+
+```tsx
+<ds.schematic alt="SEL switches the gain between one and two.">
+  <chip
+    name="U1"
+    pinLabels={{ pin1: "VIN", pin2: "SEL", pin3: "VOUT" }}
+    schPinArrangement={{ leftSide: [1, 2], rightSide: [3] }}
+  />
+  <ds.pinstate pin="U1.SEL" lowLabel="1×" highLabel="2×" color="#174d8d" />
+</ds.schematic>
+```
+
+| Property | Description |
+| --- | --- |
+| `pin` | Required selector for exactly one port in this figure. |
+| `lowLabel` | Required text below the step. |
+| `highLabel` | Required text above the step. |
+| `color` | CSS color for the step and both labels. Defaults to `"#222222"`. |
+
+When two pins have the same label, use a selector such as `"U1.pin2"`
+to identify the physical terminal. An ambiguous or missing target causes
+a render error. <a href="/examples/datasheet/gain2-1.svg">See an annotated gain selector.</a>

@@ -1,0 +1,19 @@
+---
+title: <datasheet.code />
+description: Print a literal command, formula or code sample in a datasheet.
+---
+
+`<ds.code>` prints one nonempty string in a separate monospaced block.
+Use a JavaScript string expression when the example contains braces or
+angle brackets.
+
+```tsx
+<ds.header title="Configuration">
+  <ds.p>Set the <code>gain</code> field to 2.</ds.p>
+  <ds.code>{'{"gain": 2}'}</ds.code>
+</ds.header>
+```
+
+The string child is required. `name` is optional. Use inline `<code>` inside
+[`<ds.p>`](./datasheet-p.mdx) for an identifier in a sentence. To typeset
+mathematics with an equation number, use [`<ds.equation>`](./datasheet-equation.mdx).

@@ -1,0 +1,40 @@
+---
+title: <datasheet.image />
+description: Insert a supplied image into a datasheet with a caption and alternative text.
+---
+
+Use `<ds.image>` for an existing illustration, photograph or measurement
+capture. For an editable native circuit or numeric series, see
+[`<ds.schematic>`](./datasheet-schematic.mdx) and [`<ds.plot>`](./datasheet-plot.mdx).
+
+```tsx
+<ds.image
+  name="step"
+  src="./gain2-step.svg"
+  alt="VOUT rises from 0.75 V to 1.50 V when SEL goes high."
+  caption="Response to a gain change"
+/>
+```
+
+A relative path resolves from the exported SVG. Keep
+<a href="/examples/datasheet/gain2-step.svg" download="gain2-step.svg">the source image</a> alongside that file,
+or embed a data URL so the page can travel on its own. With Bun you can
+import SVG text and encode it as the [GAIN2 example](./datasheet-document.mdx#two-page-example) does.
+
+```tsx
+import step from "./gain2-step.svg" with { type: "text" }
+
+const src = "data:image/svg+xml," + encodeURIComponent(step)
+```
+
+## Properties
+
+| Property | Description |
+| --- | --- |
+| `src` | Required relative path, HTTP or HTTPS URL, or image data URL. |
+| `alt` | Required description of the information conveyed by the image. |
+| `caption` | Optional text below the image. Captioned images receive a figure number by default. |
+| `numbered` | Set to `false` to omit the figure number. |
+| `name` | Optional [reference](./datasheet-ref.mdx) target. |
+| `size` | `"compact"`, `"regular"` (default) or `"wide"`. The available space limits the width. |
+| `region` | Optional [page placement](./datasheet-region.mdx) in points. |

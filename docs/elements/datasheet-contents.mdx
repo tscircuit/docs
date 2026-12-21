@@ -1,0 +1,35 @@
+---
+title: <datasheet.contents />
+description: Generate a linked table of contents from the document’s section headings.
+---
+
+Place `<ds.contents />` where the table of contents should appear.
+Core collects [sections](./datasheet-section.mdx) from the whole document,
+including sections that come later.
+
+```tsx
+<ds.document part="GAIN2" title="Selectable gain amplifier" revision="A" date="2026-12-21">
+  <ds.contents depth={1} />
+  <ds.section title="Operation">
+    <ds.section title="Gain selection">
+      <ds.p>SEL determines the voltage gain.</ds.p>
+    </ds.section>
+  </ds.section>
+  <ds.section title="Output voltage" start="page">
+    <ds.p>Multiply VIN by the selected gain.</ds.p>
+  </ds.section>
+</ds.document>
+```
+
+At `depth={1}` the entries are “Operation” and “Output voltage”. Increasing
+`depth` to 2 includes “Gain selection” under “Operation”.
+
+| Property | Description |
+| --- | --- |
+| `depth` | Maximum heading level to include. A positive integer, default 2. |
+| `start` | `"flow"` continues on the current page. `"page"` starts the list on a fresh page. |
+| `name` | Optional block name. |
+
+When saving separate SVG files, set
+[`pageHref`](./datasheet-document.mdx#export-svg-pages) so the links can
+reach other pages.

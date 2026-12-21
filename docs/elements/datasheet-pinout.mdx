@@ -1,0 +1,42 @@
+---
+title: <datasheet.pinout />
+description: Generate a package drawing and a pin table from the same list of terminals.
+---
+
+Supply physical pins to `<ds.pinout>` once. The renderer draws a dual-row
+package and prints a table with each terminal's name, type and function.
+
+```tsx
+<ds.pinout
+  name="package"
+  caption="Six-pin package, top view"
+  outline="small_outline"
+  pins={[
+    [1, "VIN", "I", "Input voltage"],
+    [2, "SEL", "I", "Gain select"],
+    [3, "GND", "P", "Ground"],
+    [4, "VOUT", "O", "Output voltage"],
+    [5, "EN", "I", "Enable"],
+    [6, "VCC", "P", "Supply"],
+  ]}
+/>
+```
+
+<a href="/examples/datasheet/gain2-1.svg">See the package and pin table on page 1 of GAIN2.</a>
+
+## Properties
+
+| Property | Description |
+| --- | --- |
+| `pins` | Required array of at least two `[pinNumber, name, electricalType, description]` tuples. The last three entries are nonempty strings. |
+| `caption` | Required text below the drawing. |
+| `view` | `"top"` (default) or `"bottom"`. The bottom view exchanges the two sides. |
+| `outline` | `"dip"` for the numbered dual-row outline or `"small_outline"` for a compact body with a pin-one marker. |
+| `packageLabels` | Lines above the DIP drawing, for example `["D package", "6-pin DIP"]`. |
+| `showTable` | Defaults to `true`. Set to `false` to show only the drawing and caption. |
+| `numbered` | Set to `false` to omit the figure number. |
+| `name` | Optional [reference](./datasheet-ref.mdx) target. |
+
+Every pin number must be a unique positive integer. Two terminals may share
+a signal name such as GND. Give each terminal its own tuple so both appear
+in the drawing. Use [`<ds.schematic>`](./datasheet-schematic.mdx) for wiring.

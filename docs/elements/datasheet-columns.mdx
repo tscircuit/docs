@@ -1,0 +1,27 @@
+---
+title: <datasheet.columns />
+description: Place two blocks side by side on a datasheet.
+---
+
+`<ds.columns>` takes exactly two children. The first occupies the left half
+and the second occupies the right half, with an 18-point gap between them.
+The next block starts below the longer column.
+
+```tsx
+<ds.columns>
+  <ds.group>
+    <ds.header title="Gain selection" />
+    <ds.p>Drive SEL low for unity gain.</ds.p>
+    <ds.p>Drive SEL high to double the input.</ds.p>
+  </ds.group>
+  <ds.table
+    caption="Output at VIN = 0.75 V"
+    columns={["SEL", "Output (V)"]}
+    rows={[["Low", 0.75], ["High", 1.5]]}
+  />
+</ds.columns>
+```
+
+Use [`<ds.group>`](./datasheet-group.mdx) for several blocks in one column.
+The author controls the split by choosing the two children. An optional
+`name` identifies the pair within the [document](./datasheet-document.mdx).
