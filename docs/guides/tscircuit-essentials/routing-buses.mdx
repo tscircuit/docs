@@ -3,6 +3,7 @@ title: Route buses with Bus Lanes
 description: Route a declared bus first and let the board autorouter finish the remaining connections.
 ---
 
+import useBaseUrl from "@docusaurus/useBaseUrl"
 import CircuitPreview from "@site/src/components/CircuitPreview"
 import busLanesFiles from "@site/src/data/bus-lanes/files.json"
 
@@ -25,6 +26,7 @@ The bundle connects `J1` to `U1`. Three separate signals connect `J2` to `U1`.
   defaultView="pcb"
   fsMap={busLanesFiles}
   mainComponentPath="routing-buses.circuit.tsx"
+  pcbImageUrl={useBaseUrl("/img/bus-lanes-hdmi.svg")}
 />
 
 The 17 lanes travel together across the bottom layer between two rows of vias.
