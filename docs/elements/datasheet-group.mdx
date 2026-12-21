@@ -1,0 +1,26 @@
+---
+title: <datasheet.group />
+description: Collect several datasheet blocks into one child without adding a heading.
+---
+
+`<ds.group>` renders its children in order. It adds no heading or outline
+level. Use it when one side of [`<ds.columns>`](./datasheet-columns.mdx)
+needs several blocks.
+
+```tsx
+<ds.columns>
+  <ds.group name="overview">
+    <ds.section title="Features">
+      <ds.list items={["Two gain settings", "Digital enable input"]} />
+    </ds.section>
+    <ds.contents depth={1} />
+  </ds.group>
+  <ds.section title="Operation">
+    <ds.p>Drive EN high to enable the amplifier.</ds.p>
+  </ds.section>
+</ds.columns>
+```
+
+The optional `name` identifies the group. Its children can still flow onto
+another page. Use a [region](./datasheet-region.mdx) for fixed bounds or a
+[section](./datasheet-section.mdx) for a numbered heading.

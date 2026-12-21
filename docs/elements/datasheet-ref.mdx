@@ -1,0 +1,34 @@
+---
+title: <datasheet.ref />
+description: Link to a named section, figure, table or equation in a datasheet.
+---
+
+Place `<ds.ref>` inside a [paragraph](./datasheet-p.mdx). Set `to` to the
+target's `name` in the same document. The target can appear later in the TSX.
+
+```tsx
+<ds.group>
+  <ds.p>
+    See <ds.ref to="gain" /> for the <ds.ref to="gain">gain settings</ds.ref>.
+  </ds.p>
+  <ds.table
+    name="gain"
+    caption="Gain selection"
+    columns={["SEL", "Gain"]}
+    rows={[["Low", 1], ["High", 2]]}
+  />
+</ds.group>
+```
+
+If this is the first numbered table, the paragraph reads “See Table 1 for
+the gain settings.” Both links point to that table. The first follows the
+table number automatically. The second uses the supplied text.
+
+| Property | Description |
+| --- | --- |
+| `to` | Required name of a section, table, equation, image, schematic, plot or pinout. |
+| `children` | Optional string to use as the link text. |
+
+Names must be unique within the document. Missing targets, duplicate names
+and references to unsupported block types cause a render error. To link
+across exported SVG files, supply [`pageHref`](./datasheet-document.mdx#export-svg-pages).

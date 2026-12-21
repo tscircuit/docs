@@ -8,6 +8,7 @@ const config: Config = {
   title: "tscircuit docs",
   tagline: "Create Electronics with Typescript and React",
   favicon: "logo/ts.svg",
+  staticDirectories: ["static", "codetestingplayground/public"],
 
   markdown: {
     mermaid: true,

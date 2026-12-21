@@ -1,0 +1,33 @@
+---
+title: <datasheet.page />
+description: Start a new datasheet page with its own paper size and running title.
+---
+
+Use `<ds.page>` directly inside [`<ds.document>`](./datasheet-document.mdx)
+when a topic needs a fresh page or a different paper size. For continuous
+text, you can place sections directly in the document and let them flow.
+
+```tsx
+<ds.document part="GAIN2" title="Selectable gain amplifier" revision="A" date="2026-12-21">
+  <ds.page runningTitle="GAIN2 • Operation">
+    <ds.section title="Operation">
+      <ds.p>Drive EN high to enable the amplifier.</ds.p>
+    </ds.section>
+  </ds.page>
+  <ds.page paperSize="a4_landscape" runningTitle="GAIN2 • Measurements">
+    <ds.section title="Measurements">
+      <ds.p>Compare both gain settings at the same input voltage.</ds.p>
+    </ds.section>
+  </ds.page>
+</ds.document>
+```
+
+| Property | Description |
+| --- | --- |
+| `paperSize` | `"letter"`, `"a4"` or `"a4_landscape"`. Inherits the document size by default. |
+| `runningTitle` | Text at the top right. Defaults to the part number. |
+| `name` | Optional block name, unique within the document. |
+
+One `ds.page` can span several physical pages. Overflow pages keep the same
+size and running title. For a page break before one heading, use
+[`<ds.section start="page">`](./datasheet-section.mdx).

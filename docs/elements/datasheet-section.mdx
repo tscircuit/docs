@@ -1,0 +1,30 @@
+---
+title: <datasheet.section />
+description: Add a numbered heading and nested sections to the datasheet outline.
+---
+
+`<ds.section>` contributes a heading to [`<ds.contents>`](./datasheet-contents.mdx).
+Nest sections to give them decimal numbers such as 1 and 1.1.
+
+```tsx
+<ds.section name="operation" title="Operation">
+  <ds.p>Drive EN high to enable the amplifier.</ds.p>
+  <ds.section title="Gain selection">
+    <ds.p>SEL chooses between unity gain and a gain of two.</ds.p>
+  </ds.section>
+</ds.section>
+```
+
+| Property | Description |
+| --- | --- |
+| `title` | Required heading text. |
+| `name` | Unique name for [references](./datasheet-ref.mdx). |
+| `subtitle` | Additional line under the heading. |
+| `level` | Heading level from 1 through 5. By default the outermost section is level 1 and nesting adds one level. Levels cannot be skipped. |
+| `start` | `"flow"` (default) continues after the previous block. `"page"` starts on a fresh page. |
+| `layout` | Optional `"packaging"` or `"outline"` layout hint. The outline style keeps the full heading size at nested levels. |
+| `region` | Optional [position and dimensions](./datasheet-region.mdx) in points. |
+
+Set `sectionNumbering="none"` on [`<ds.document>`](./datasheet-document.mdx)
+to omit section numbers throughout the document. For a heading outside the
+outline, use [`<ds.header>`](./datasheet-header.mdx).

@@ -1,0 +1,42 @@
+---
+title: <datasheet.plot />
+description: Plot one or more data series with numeric axes in a datasheet.
+---
+
+Use `<ds.plot>` to draw curves from numeric pairs. Each series lists
+`[x, y]` points in drawing order. The two series below share the same axes
+so readers can compare the gain settings.
+
+```tsx
+<ds.plot
+  name="curve"
+  caption="Ideal output for each gain"
+  xAxis={{ label: "Input (V)", domain: [0, 1], ticks: [0, 0.5, 1] }}
+  yAxis={{ label: "Output (V)", domain: [0, 2] }}
+  series={[
+    { name: "SEL low", points: [[0, 0], [1, 1]] },
+    { name: "SEL high", points: [[0, 0], [1, 2]] },
+  ]}
+/>
+```
+
+[See the plotted transfer curves on page 2.](/examples/datasheet/gain2-2.svg)
+
+## Properties
+
+| Property | Description |
+| --- | --- |
+| `caption` | Required figure caption. |
+| `xAxis`, `yAxis` | Required objects with a `label` and optional `domain` and `ticks`. |
+| `series` | Required array of one or more `{ name, points }` objects. Each series needs at least two finite numeric pairs. |
+| `legend` | `"below"` (default), `"top_left"` or `"top_right"`. |
+| `name` | Optional [reference](./datasheet-ref.mdx) target. |
+| `numbered` | Set to `false` to omit the figure number. |
+| `region` | Optional [page placement](./datasheet-region.mdx). |
+
+## Axis ranges
+
+Omit `domain` and `ticks` to let Core choose the range and tick spacing
+from all series. For consistent scales across plots, supply an increasing
+`[min, max]` domain. Explicit ticks must contain at least two strictly
+increasing values inside the supplied or calculated range.

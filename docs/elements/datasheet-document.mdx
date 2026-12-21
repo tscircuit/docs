@@ -1,0 +1,140 @@
+---
+title: <datasheet.document />
+description: Write a printable datasheet in TSX and export each page as SVG.
+---
+
+Import `datasheet` as `ds` from `tscircuit`. Put the part number, title, revision
+and date on `<ds.document>`. Its children define the content in reading order.
+Core numbers sections, tables, figures and equations and resolves references
+before the renderer lays out the pages. [Browse all 20 elements](#elements)
+or [build the complete example](#two-page-example).
+
+```tsx title="gain.circuit.tsx"
+import { datasheet as ds } from "tscircuit"
+
+export default () => (
+  <ds.document
+    part="GAIN2"
+    title="Selectable gain amplifier"
+    revision="A"
+    date="2026-12-21"
+  >
+    <ds.section title="Operation">
+      <ds.p>Set the gain with SEL as shown in <ds.ref to="gain" />.</ds.p>
+      <ds.table
+        name="gain"
+        caption="Gain selection"
+        columns={["SEL", "Gain"]}
+        rows={[["Low", 1], ["High", 2]]}
+      />
+    </ds.section>
+  </ds.document>
+)
+```
+
+The paragraph prints “Table 1” in place of `<ds.ref>`. Moving the table or
+adding another captioned table before it updates that label.
+
+## Two-page example
+
+GAIN2 is a fictional amplifier. The full example uses every datasheet element.
+Open either page to inspect the output at full size. The contents and the
+figure reference on page 1 link to their targets in the exported SVGs.
+
+<div className="row">
+  <div className="col col--6">
+    <a href="/examples/datasheet/gain2-1.svg">
+      <img src="/examples/datasheet/gain2-1.svg" alt="GAIN2 page 1 with the pinout, schematic and gain table" />
+      Page 1 · Operation
+    </a>
+  </div>
+  <div className="col col--6">
+    <a href="/examples/datasheet/gain2-2.svg">
+      <img src="/examples/datasheet/gain2-2.svg" alt="GAIN2 page 2 with the transfer equation, two gain curves and a worked example" />
+      Page 2 · Transfer function
+    </a>
+  </div>
+</div>
+
+To rebuild this example, save [gain2.circuit.tsx](/examples/datasheet/gain2.circuit.tsx),
+[tscircuit-logo.svg](/examples/datasheet/tscircuit-logo.svg) and
+[gain2-step.svg](/examples/datasheet/gain2-step.svg) in one directory.
+If TypeScript needs a declaration for SVG text imports, add
+[svg.d.ts](/examples/datasheet/svg.d.ts) alongside them.
+
+## Export SVG pages
+
+Install `tscircuit` and `circuit-to-svg`. Use a version of `tscircuit` that
+includes `@tscircuit/core` 0.0.2550 or later and `@tscircuit/props` 0.0.755
+or later. Datasheet rendering requires `circuit-to-svg` 0.0.481 or later.
+
+<details>
+<summary>Using a release of tscircuit that does not export datasheet yet?</summary>
+
+In a new Bun project, install the packages together.
+
+```sh
+bun add tscircuit @tscircuit/core@0.0.2550 @tscircuit/props@0.0.755 circuit-to-svg@0.0.481
+```
+
+In both the example and the export script, change `from "tscircuit"` to
+`from "@tscircuit/core"`. This lets both files use the same version of Core.
+
+</details>
+
+Save this file beside the full example and run `bun export.tsx`. To try the
+short example above, change the import to `./gain.circuit`.
+
+```tsx title="export.tsx"
+import { Circuit } from "tscircuit"
+import { convertCircuitJsonToDatasheetSvgs } from "circuit-to-svg"
+import GainSheet from "./gain2.circuit"
+
+const circuit = new Circuit()
+circuit.add(<GainSheet />)
+await circuit.renderUntilSettled()
+
+const filename = (index: number) => `gain2-${index + 1}.svg`
+const pages = convertCircuitJsonToDatasheetSvgs(circuit.getCircuitJson(), {
+  pageHref: filename,
+})
+for (const [index, svg] of pages.entries()) {
+  await Bun.write(filename(index), svg)
+}
+```
+
+`pageHref` lets links between pages use the same filenames as the saved SVGs.
+For a single page, call `await circuit.getSvg({ view: "datasheet", pageIndex: 0 })`.
+The index starts at zero and counts physical pages, including overflow pages.
+
+When a circuit contains several documents, pass `datasheetDocumentId` to either
+renderer. Use the `datasheet_document_id` from the desired `datasheet_document`
+record in `circuit.getCircuitJson()`.
+
+## Document properties
+
+| Property | Description |
+| --- | --- |
+| `part`, `title` | Required strings for the part number and document heading. |
+| `revision`, `date` | Required revision string and calendar date in `YYYY-MM-DD` format. Both appear in the footer. |
+| `name` | Unique document identifier within the circuit. Defaults to `part`. Supply distinct names for multiple revisions of one part. |
+| `subtitle` | Text below the title. |
+| `author` | Credit in the footer. |
+| `logo` | `{ src, alt, href? }` for the running header. The optional link uses HTTP or HTTPS. Omitting `logo` leaves the header unbranded. |
+| `source` | `{ code, edition, url }` for a source document. The footer links to its HTTP or HTTPS URL. |
+| `paperSize` | `"letter"` (default) or `"a4"`. A page can override this. |
+| `sectionNumbering` | `"decimal"` (default) or `"none"`. |
+
+## Elements
+
+In the examples, `ds` is the alias for `datasheet`. Each block can have a
+`name` that is unique within the document. The inline `ds.ref` and schematic
+annotation `ds.pinstate` use a target instead.
+
+| Task | Elements |
+| --- | --- |
+| Arrange pages | [`ds.page`](./datasheet-page.mdx), [`ds.region`](./datasheet-region.mdx), [`ds.columns`](./datasheet-columns.mdx), [`ds.group`](./datasheet-group.mdx) |
+| Structure the document | [`ds.section`](./datasheet-section.mdx), [`ds.header`](./datasheet-header.mdx), [`ds.contents`](./datasheet-contents.mdx) |
+| Write text and references | [`ds.p`](./datasheet-p.mdx), [`ds.ref`](./datasheet-ref.mdx), [`ds.code`](./datasheet-code.mdx), [`ds.list`](./datasheet-list.mdx), [`ds.links`](./datasheet-links.mdx) |
+| Explain the circuit | [`ds.pinout`](./datasheet-pinout.mdx), [`ds.schematic`](./datasheet-schematic.mdx), [`ds.pinstate`](./datasheet-pinstate.mdx) |
+| Present data | [`ds.table`](./datasheet-table.mdx), [`ds.equation`](./datasheet-equation.mdx), [`ds.plot`](./datasheet-plot.mdx), [`ds.image`](./datasheet-image.mdx) |

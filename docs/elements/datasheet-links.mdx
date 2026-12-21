@@ -1,0 +1,25 @@
+---
+title: <datasheet.links />
+description: List external resources in a datasheet using labeled web links.
+---
+
+`<ds.links>` prints one clickable label per line. Each pair contains the
+text readers see followed by the destination URL.
+
+```tsx
+<ds.header title="Design resources">
+  <ds.links
+    items={[
+      ["Element reference", "https://docs.tscircuit.com/elements/datasheet-document"],
+      ["Circuit editor", "https://tscircuit.com/editor"],
+    ]}
+  />
+</ds.header>
+```
+
+`items` must contain at least one `[title, url]` pair. Each title must
+be nonempty and each URL must use HTTP or HTTPS. `name` is optional.
+
+For a link within a sentence, put `<a href="…">` in
+[`<ds.p>`](./datasheet-p.mdx). For a target inside the document, use
+[`<ds.ref>`](./datasheet-ref.mdx).

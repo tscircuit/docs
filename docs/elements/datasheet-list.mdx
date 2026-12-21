@@ -1,0 +1,29 @@
+---
+title: <datasheet.list />
+description: Create a bulleted or numbered datasheet list with optional subitems.
+---
+
+Use `<ds.list>` for features or setup steps. Supply the entries in reading
+order through `items`.
+
+```tsx
+<ds.list
+  ordered
+  items={[
+    "Drive EN high.",
+    {
+      text: "Select the gain.",
+      items: ["Drive SEL low for 1×.", "Drive SEL high for 2×."],
+    },
+    "Measure VOUT.",
+  ]}
+/>
+```
+
+| Property | Description |
+| --- | --- |
+| `items` | Required nonempty array. An entry can be a string or `{ text, items }` with a nonempty array of strings for one level of subitems. |
+| `ordered` | Numbers the top-level entries when true. Defaults to bullets. Subitems always use bullets. |
+| `name` | Optional name within the [document](./datasheet-document.mdx). |
+
+Use [`<ds.links>`](./datasheet-links.mdx) for a list of clickable resources.
