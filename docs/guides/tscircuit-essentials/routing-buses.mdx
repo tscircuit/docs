@@ -1,0 +1,90 @@
+---
+title: Route buses with Bus Lanes
+description: Route a declared bus first and let the board autorouter finish the remaining connections.
+---
+
+import CircuitPreview from "@site/src/components/CircuitPreview"
+
+Use `bus_lanes` when a group of PCB connections should route together. Give the
+group its own phase and let the board autorouter route the other connections
+around the completed bus.
+
+## Route a bus first
+
+This example keeps six data connections from a header (`J1`) to a BGA (`U1`)
+and two auxiliary signals from a second header (`J2`). It uses the same pad
+assignments and placement as the corresponding connections in the
+[full SRJ13 example](https://github.com/tscircuit/core/blob/main/benchmarking/srj13/example-46.circuit.tsx).
+
+1. Give each data trace a name and list those names in the bus's `connections`.
+2. Set `routingPhaseIndex` on the bus to match the Bus Lanes phase's `phaseIndex`.
+3. Enable `routeRemaining` on the board to route unassigned connections after
+   the bus phase.
+
+<CircuitPreview defaultView="pcb" code={`
+export default () => (
+  <board width={60} height={40} routeRemaining>
+    <connector
+      name="J1"
+      footprint="pinrow8_rows1_p2.56mm"
+      pcbX={26.37}
+      pcbRotation={-90}
+      pinLabels={{
+        pin2: "DATA0",
+        pin3: "DATA1",
+        pin4: "DATA2",
+        pin5: "DATA3",
+        pin6: "DATA4",
+        pin7: "DATA5",
+      }}
+    />
+    <connector
+      name="J2"
+      footprint="pinrow4_rows1_p2.56mm"
+      pcbY={16.37}
+      pcbRotation={180}
+      pinLabels={{ pin2: "AUX0", pin3: "AUX1" }}
+    />
+    <chip
+      name="U1"
+      footprint="bga64_p0.8mm"
+      pinLabels={{
+        pin5: "AUX0",
+        pin6: "AUX1",
+        pin19: "DATA0",
+        pin20: "DATA1",
+        pin21: "DATA2",
+        pin22: "DATA3",
+        pin23: "DATA4",
+        pin24: "DATA5",
+      }}
+    />
+
+    <trace name="DATA0" from="J1.DATA0" to="U1.DATA0" />
+    <trace name="DATA1" from="J1.DATA1" to="U1.DATA1" />
+    <trace name="DATA2" from="J1.DATA2" to="U1.DATA2" />
+    <trace name="DATA3" from="J1.DATA3" to="U1.DATA3" />
+    <trace name="DATA4" from="J1.DATA4" to="U1.DATA4" />
+    <trace name="DATA5" from="J1.DATA5" to="U1.DATA5" />
+    <trace name="AUX0" from="J2.AUX0" to="U1.AUX0" />
+    <trace name="AUX1" from="J2.AUX1" to="U1.AUX1" />
+
+    <autoroutingphase name="Data bus" phaseIndex={0} autorouter="bus_lanes" />
+    <bus
+      name="DATA"
+      connections={["DATA0", "DATA1", "DATA2", "DATA3", "DATA4", "DATA5"]}
+      routingPhaseIndex={0}
+    />
+  </board>
+)
+`} />
+
+The six bus lanes run from `U1` to `J1`. The board autorouter connects `AUX0`
+and `AUX1` to `J2` with the bus copper already fixed. Save the example as
+`routing-buses.circuit.tsx` and run
+`tsci build routing-buses.circuit.tsx --autorouter-debug` to inspect both passes.
+
+Use the [bus reference](../../elements/bus.mdx) for trace width and length skew
+constraints. For interfaces with several timing groups, see how the
+[DDR guide](../routing-ddr.mdx#model-timing-groups-as-buses) assigns separate buses
+and differential pairs.
