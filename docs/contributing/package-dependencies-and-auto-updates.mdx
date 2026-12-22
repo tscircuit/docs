@@ -5,11 +5,11 @@ description: Understanding the tscircuit package ecosystem and automated depende
 
 # Package Dependencies and Auto-Updates
 
-The tscircuit ecosystem consists of multiple interconnected packages that automatically update each other when changes are merged. This guide explains the dependency chain and how the auto-update workflow functions.
+When a package publishes a release, its GitHub Actions workflow can ask other repositories to update their dependencies and open pull requests.
 
 ## Package Dependency Flow
 
-The following diagram shows how packages in the tscircuit ecosystem depend on and trigger updates to each other:
+Each arrow points from a publisher to a repository whose update workflow it triggers.
 
 ```mermaid
 flowchart TD
@@ -17,11 +17,13 @@ flowchart TD
     %% Checks to Core
     checks[tscircuit/checks] --> core[tscircuit/core]
 
-    %% Core to Eval
-    core[tscircuit/core] --> eval[tscircuit/eval]
+    %% Core updates Eval and the main package independently
+    core --> eval[tscircuit/eval]
+    core --> tscircuit[tscircuit/tscircuit]
 
-    %% Eval to Runframe
+    %% Eval to Runframe and tscircuit.com
     eval --> runframe[tscircuit/runframe]
+    eval --> tscircuitcom[tscircuit/tscircuit.com]
 
     %% 3D Viewer to Runframe
     viewer3d[tscircuit/3d-viewer] --> runframe
@@ -45,59 +47,44 @@ flowchart TD
     runframe --> cli[tscircuit/cli]
 
     %% Runframe to tscircuit.com
-    runframe --> tscircuitcom[tscircuit/tscircuit.com]
+    runframe --> tscircuitcom
 
-    %% Runframe to circuitjson.com
-    runframe --> circuitjsoncom[tscircuit/circuitjson.com]
-    
     %% CLI to Tscircuit
-    cli --> tscircuit[tscircuit/tscircuit]
+    cli --> tscircuit
 
     %% Tscircuit to web services
     tscircuit --> svg[tscircuit/svg.tscircuit.com]
     tscircuit --> usercode[tscircuit/usercode.tscircuit.com]
 ```
 
-## Workflow Implementation
+## How a Core release reaches consumers
 
-The auto-update system consists of coordinated workflows across multiple repositories. Here's how it works in detail:
+When [Core publishes a release](https://github.com/tscircuit/core/blob/main/.github/workflows/bun-pver-release.yml), npm may still serve the previous version for several minutes. Downstream workflows run `bun update --latest`, so triggering them immediately can leave a project on the old version.
+
+The [npm availability check](https://github.com/tscircuit/plop/tree/main/.github/actions/wait-for-npm) waits until the registry lists the exact version, its tarball is downloadable, and the `latest` tag points to that version or a newer one. If the check times out, the release workflow fails before sending any update requests.
+
+Core then triggers two workflows independently.
+
+- [tscircuit](https://github.com/tscircuit/tscircuit/blob/main/.github/workflows/update-package.yml) receives `package_names=@tscircuit/core` directly. A failing Eval or Runframe check cannot hold up this update.
+- [Eval](https://github.com/tscircuit/eval/blob/main/.github/workflows/update-tscircuit-core.yml) runs its dedicated Core updater. A subsequent Eval release triggers Runframe and tscircuit.com.
+
+Both updaters copy dependency versions from Core and open a pull request if anything changed. Each pull request must pass the receiving repository’s required checks before it can merge automatically.
 
 ## Adding Dependencies to the Automerge Pipeline
 
-If dependencies frequently need to be updated and are relatively stable, they can be added to the automerge pipeline. To add a new dependency, follow this process:
+Use this process for stable dependencies that change frequently.
 
 1. Propose a change to the Mermaid diagram in [this doc on GitHub](https://github.com/tscircuit/docs/blob/main/docs/contributing/package-dependencies-and-auto-updates.mdx) to include the new package relationship.
-2. Add a workflow dispatch from the [`bun-pver-release.yml` file](https://github.com/tscircuit/plop/blob/main/template-files/bun-pver-release.yml) for the repository that should trigger updates in downstream packages.
+2. In the publisher’s [release workflow](https://github.com/tscircuit/plop/blob/main/template-files/bun-pver-release.yml), trigger the downstream update after the npm availability check passes.
 3. Use [`@tscircuit/plop`](https://github.com/tscircuit/plop) to add the [`update-package.yml`](https://github.com/tscircuit/plop/blob/main/template-files/update-package.yml) workflow to the target repository that should receive automated updates.
 4. Monitor the automerge pipeline to confirm it correctly opens and closes PRs as updates are released.
-
-### Example: `tscircuit/core` to `tscircuit/eval` Update Flow
-
-**Step 1: Publish and Trigger (Upstream Repository)**
-When a PR is merged to `tscircuit/core`, the [`bun-pver-release.yml`](https://github.com/tscircuit/plop/blob/main/template-files/bun-pver-release.yml) workflow:
-- Builds and publishes the new package version to npm using `pver release`
-- Triggers a `workflow_dispatch` event to downstream repositories like `tscircuit/eval`
-
-**Step 2: Update Dependencies (Downstream Repository)**
-The [`update-package.yml`](https://github.com/tscircuit/plop/blob/main/template-files/update-package.yml) workflow in `tscircuit/eval`:
-- Receives the dispatch with package names to update (e.g., `@tscircuit/core`)
-- Runs `bun update --latest` for each specified package
-- Closes any existing update PRs from `@tscircuitbot` to avoid conflicts
-- Creates a new PR with the updated dependencies and enables auto-merge
-
-**Step 3: Auto-Merge Process**
-After the PR is created:
-- All CI tests and checks must pass
-- If tests pass, the PR automatically merges
-- The merge triggers the next workflow in the chain (eval → runframe)
 
 ## Key Design Principles
 
 ### No Circular Dependencies
-The workflow is carefully designed to avoid circular dependencies:
 - Updates flow in one direction only
 - Each package has a clear position in the dependency hierarchy
-- No package updates its own dependencies' dependencies
+- Avoid adding a dispatch that would trigger the original publisher again
 
 ### Test-Gated Merging
 - Auto-merge only occurs when all tests and CI checks pass
