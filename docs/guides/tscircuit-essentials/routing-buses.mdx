@@ -16,7 +16,7 @@ NHD-4.3-480272EF-ATXL panel through a 40-pin connector. `J2` is the 3.3 V
 supply input for the panel logic. A complete design also needs ESP32-S3
 support circuitry and a backlight driver. [ESP32-S3 pinout](https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf) · [Panel pinout](https://newhavendisplay.com/content/specs/NHD-4.3-480272EF-ATXL.pdf)
 
-1. Name the 16 color traces and list those names in `connections` on `<bus />`.
+1. Name the 16 RGB565 data traces and list those names in `connections` on `<bus />`.
 2. Set `autorouter="bus_lanes"` on `<autoroutingphase />`. Match the bus's
    `routingPhaseIndex` to the phase's `phaseIndex`.
 
@@ -134,7 +134,7 @@ export default () => (
 `}
 />
 
-The two rows of vias mark where the color traces enter and leave the bottom
+The two rows of vias mark where the RGB565 data traces enter and leave the bottom
 layer. The board autorouter keeps the bus traces fixed while it routes `PCLK`,
 `HSYNC`, `VSYNC`, `DE`, and the supply nets. To run this pass with more than 50
 remaining connections, set [`routeRemaining`](../../elements/board.mdx) to `true`.
@@ -147,3 +147,12 @@ Use the [bus reference](../../elements/bus.mdx) for trace width and length skew
 constraints. The [DDR guide](../routing-ddr.mdx#model-timing-groups-as-buses)
 shows how to assign several timing groups to separate buses and differential
 pairs.
+
+## OrangeCrab DDR3 routing
+
+The OrangeCrab r0.2.1 example uses the ECP5 and DDR3 pad positions and pin
+connections from the original board. Bus Lanes routes the two 8-bit data groups
+first. The board autorouter then routes chip select (`CS#`) with the 16 data
+traces fixed. The snapshot shows those 17 connections. [Core example](https://github.com/tscircuit/core/tree/7e37bce1ec36549fb333446c5505e7ae6dd4581f/tests/fixtures/orangecrab-data-chip-select) · [Original hardware by Gregory Davill](https://github.com/orangecrab-fpga/orangecrab-hardware/tree/c511d569fe2af39467041f888bc231020f40c6ac/hardware/orangecrab_r0.2.1) · [CERN OHL 1.2](https://github.com/tscircuit/core/blob/7e37bce1ec36549fb333446c5505e7ae6dd4581f/tests/fixtures/orangecrab-ddr-clock/LICENSE.hardware.txt)
+
+![Two DDR3 data groups and the chip-select route between the ECP5 FPGA and DDR3 memory on OrangeCrab](https://raw.githubusercontent.com/tscircuit/core/7e37bce1ec36549fb333446c5505e7ae6dd4581f/tests/repros/__snapshots__/repro-orangecrab-data-chip-select-pcb.snap.svg)
