@@ -148,11 +148,39 @@ constraints. The [DDR guide](../routing-ddr.mdx#model-timing-groups-as-buses)
 shows how to assign several timing groups to separate buses and differential
 pairs.
 
-## OrangeCrab DDR3 routing
+## SRJ13 example 46
 
-The OrangeCrab r0.2.1 example uses the ECP5 and DDR3 pad positions and pin
-connections from the original board. Bus Lanes routes the two 8-bit data groups
-first. The board autorouter then routes chip select (`CS#`) with the 16 data
-traces fixed. The snapshot shows those 17 connections. [Core example](https://github.com/tscircuit/core/tree/7e37bce1ec36549fb333446c5505e7ae6dd4581f/tests/fixtures/orangecrab-data-chip-select) · [Original hardware by Gregory Davill](https://github.com/orangecrab-fpga/orangecrab-hardware/tree/c511d569fe2af39467041f888bc231020f40c6ac/hardware/orangecrab_r0.2.1) · [CERN OHL 1.2](https://github.com/tscircuit/core/blob/7e37bce1ec36549fb333446c5505e7ae6dd4581f/tests/fixtures/orangecrab-ddr-clock/LICENSE.hardware.txt)
+The Core sample declares six traces between header `J1` and BGA `U1` as a bus.
+Bus Lanes routes them in phase 0. With `routeRemaining` enabled, Pipeline9
+routes the other 75 requests, including power and ground, around the fixed bus
+traces. [Core TSX](https://github.com/tscircuit/core/blob/2b409b8d432c9a2a67634450eeb4f6717d7b8f13/benchmarking/srj13/example-46.circuit.tsx) · [Verified benchmark](https://github.com/tscircuit/core/pull/6328)
 
-![Two DDR3 data groups and the chip-select route between the ECP5 FPGA and DDR3 memory on OrangeCrab](https://raw.githubusercontent.com/tscircuit/core/7e37bce1ec36549fb333446c5505e7ae6dd4581f/tests/repros/__snapshots__/repro-orangecrab-data-chip-select-pcb.snap.svg)
+Both views show the same completed board. The highlighted view dims the traces
+from the second pass.
+
+<div className="row">
+  <div className="col col--6 margin-bottom--md">
+    <figure style={{ margin: 0 }}>
+      <img
+        src="https://raw.githubusercontent.com/tscircuit/core/17e554d3ca2733c9a9723554cceff7c83009270d/benchmarking/srj13/routed/46-buses.png"
+        alt="Six highlighted bus lanes between U1 and J1"
+        width="1800"
+        height="1210"
+        loading="lazy"
+      />
+      <figcaption>Bus highlighted</figcaption>
+    </figure>
+  </div>
+  <div className="col col--6 margin-bottom--md">
+    <figure style={{ margin: 0 }}>
+      <img
+        src="https://raw.githubusercontent.com/tscircuit/core/17e554d3ca2733c9a9723554cceff7c83009270d/benchmarking/srj13/routed/46-full.png"
+        alt="Completed SRJ13 example 46 with the bus and surrounding traces"
+        width="1800"
+        height="1210"
+        loading="lazy"
+      />
+      <figcaption>Completed board</figcaption>
+    </figure>
+  </div>
+</div>
