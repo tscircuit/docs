@@ -12,16 +12,18 @@ around the completed bus.
 
 ## Route an RGB565 display interface
 
-This routing example connects an ESP32-S3 to the 40-pin ribbon connector for
-a Newhaven NHD-4.3-480272EF-ATXL TFT panel. The ESP32-S3 sends 16 color bits
-alongside a pixel clock, data enable, and horizontal and vertical sync. `J2`
-supplies 3.3 V to the panel logic. [ESP32-S3 pinout](https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf) · [Panel pinout](https://newhavendisplay.com/content/specs/NHD-4.3-480272EF-ATXL.pdf)
+This display-interface excerpt connects an ESP32-S3 to the 40-pin ribbon
+connector of a Newhaven NHD-4.3-480272EF-ATXL panel. It shows 16 color bits,
+four timing signals, and a 3.3 V supply for the panel logic from `J2`. A
+complete design also needs ESP32-S3 support circuitry and a panel backlight
+driver. [ESP32-S3 pinout](https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf) · [Panel pinout](https://newhavendisplay.com/content/specs/NHD-4.3-480272EF-ATXL.pdf)
 
 1. List the 16 named color traces in the bus's `connections`.
 2. Set the bus's `routingPhaseIndex` to the `phaseIndex` of the phase that uses
    `autorouter="bus_lanes"`.
-3. Enable `routeRemaining` so the board autorouter finishes the timing signals
-   and supply connections after the pixel bus.
+3. Leave timing and supply connections out of the bus. The board autorouter
+   picks them up in the remaining pass. Use [`routeRemaining`](../../elements/board.mdx)
+   to run that pass when more than 50 connections remain.
 
 <CircuitPreview
   defaultView="pcb"
@@ -64,7 +66,6 @@ export default () => (
     minTraceWidth={0.1}
     minViaPadDiameter={0.3}
     minViaHoleDiameter={0.15}
-    routeRemaining
   >
     <chip
       name="U1"
