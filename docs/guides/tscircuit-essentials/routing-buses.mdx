@@ -3,6 +3,7 @@ title: Route buses with Bus Lanes
 description: Route an RGB565 display bus first and let the board autorouter finish the timing and supply connections.
 ---
 
+import useBaseUrl from "@docusaurus/useBaseUrl"
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
 Use `bus_lanes` when a group of PCB connections should route together. Give the
@@ -22,7 +23,10 @@ supplies 3.3 V to the panel logic. [ESP32-S3 pinout](https://www.espressif.com/s
 3. Enable `routeRemaining` so the board autorouter finishes the timing signals
    and supply connections after the pixel bus.
 
-<CircuitPreview defaultView="pcb" code={`
+<CircuitPreview
+  defaultView="pcb"
+  pcbImageUrl={useBaseUrl("/img/bus-lanes-rgb565.svg")}
+  code={`
 const pixels = [
   // Signal, ESP32-S3 package pin, display connector pin
   ["R3", 6, 8],
@@ -131,7 +135,8 @@ export default () => (
     />
   </board>
 )
-`} />
+`}
+/>
 
 The color traces travel together on the bottom copper between two rows of
 vias. The board autorouter keeps those traces fixed while it routes `PCLK`,
