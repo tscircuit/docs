@@ -1,6 +1,6 @@
 ---
 title: Route buses with Bus Lanes
-description: Route a declared bus first and let the board autorouter finish the remaining connections.
+description: Route an RGB565 display bus first and let the board autorouter finish the timing and supply connections.
 ---
 
 import CircuitPreview from "@site/src/components/CircuitPreview"
@@ -9,111 +9,138 @@ Use `bus_lanes` when a group of PCB connections should route together. Give the
 group its own phase and let the board autorouter route the other connections
 around the completed bus.
 
-## Route an eight-bit buffer
+## Route an RGB565 display interface
 
-This 3.3 V breakout uses an [SN74LVC245A](https://www.ti.com/product/SN74LVC245A)
-to buffer `D0`–`D7` from input header `J1` to output header `J2`. Tying `DIR`
-high and `OE_N` low enables A-to-B operation. Both headers carry `VCC` and
-`GND`, and `C1` decouples the buffer supply.
+This routing example connects an ESP32-S3 to the 40-pin ribbon connector for
+a Newhaven NHD-4.3-480272EF-ATXL TFT panel. The ESP32-S3 sends 16 color bits
+alongside a pixel clock, data enable, and horizontal and vertical sync. `J2`
+supplies 3.3 V to the panel logic. [ESP32-S3 pinout](https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf) · [Panel pinout](https://newhavendisplay.com/content/specs/NHD-4.3-480272EF-ATXL.pdf)
 
-1. Give each input trace a name and list those names in the bus's `connections`.
-2. Set `routingPhaseIndex` on the bus to match the Bus Lanes phase's `phaseIndex`.
-3. Enable `routeRemaining` so the board autorouter can finish the output traces
-   and connect power and ground.
+1. List the 16 named color traces in the bus's `connections`.
+2. Set the bus's `routingPhaseIndex` to the `phaseIndex` of the phase that uses
+   `autorouter="bus_lanes"`.
+3. Enable `routeRemaining` so the board autorouter finishes the timing signals
+   and supply connections after the pixel bus.
 
 <CircuitPreview defaultView="pcb" code={`
-const bits = Array.from({ length: 8 }, (_, bit) => bit)
-const inputTraces = bits.map((bit) => "IN_D" + bit)
-const headerPins = {
-  pin1: "VCC",
-  pin10: "GND",
-  ...Object.fromEntries(bits.map((bit) => ["pin" + (bit + 2), "D" + bit])),
-}
+const pixels = [
+  // Signal, ESP32-S3 package pin, display connector pin
+  ["R3", 6, 8],
+  ["R4", 7, 9],
+  ["R5", 9, 10],
+  ["R6", 10, 11],
+  ["R7", 11, 12],
+  ["G2", 12, 15],
+  ["G3", 13, 16],
+  ["G4", 14, 17],
+  ["G5", 15, 18],
+  ["G6", 16, 19],
+  ["G7", 17, 20],
+  ["B3", 18, 24],
+  ["B4", 19, 25],
+  ["B5", 23, 26],
+  ["B6", 24, 27],
+  ["B7", 27, 28],
+] as const
+
+const timing = [
+  ["PCLK", 43, 30],
+  ["HSYNC", 44, 32],
+  ["VSYNC", 45, 33],
+  ["DE", 47, 34],
+] as const
+
+const displaySignals = [...pixels, ...timing]
+const unusedColorPins = [5, 6, 7, 13, 14, 21, 22, 23]
 
 export default () => (
-  <board width={46} height={38} routeRemaining>
-    <connector
-      name="J1"
-      footprint="pinrow10_rows1_p2.54mm"
-      pinLabels={headerPins}
-      pcbX={-19}
-      pcbY={-4}
-      pcbRotation={-90}
-    />
+  <board
+    width={58}
+    height={42}
+    minTraceWidth={0.1}
+    minViaPadDiameter={0.3}
+    minViaHoleDiameter={0.15}
+    routeRemaining
+  >
     <chip
       name="U1"
-      manufacturerPartNumber="SN74LVC245APWR"
-      footprint="tssop20_w4.4mm_p0.65mm"
-      pcbY={2}
+      manufacturerPartNumber="ESP32-S3"
+      footprint="qfn56_w7mm_h7mm_p0.4mm_pl0.55mm_thermalpad4x4"
+      pcbX={12}
+      pcbY={11}
       pinLabels={{
-        pin1: "DIR",
-        pin10: "GND",
-        pin19: "OE_N",
-        pin20: "VCC",
+        pin57: "thermalpad",
         ...Object.fromEntries(
-          bits.map((bit) => ["pin" + (bit + 2), "A" + (bit + 1)]),
+          displaySignals.map(([name, pin]) => ["pin" + pin, name]),
         ),
+      }}
+    />
+    <connector
+      name="J1"
+      footprint="fpc40_p0.5mm_pw0.3mm"
+      pcbX={-13}
+      pcbY={-14}
+      pinLabels={{
+        pin3: "GND1",
+        pin4: "VDD",
+        pin29: "GND2",
+        pin31: "DISP",
+        pin36: "GND3",
         ...Object.fromEntries(
-          bits.map((bit) => ["pin" + (18 - bit), "B" + (bit + 1)]),
+          displaySignals.map(([name, , pin]) => ["pin" + pin, name]),
         ),
       }}
     />
     <connector
       name="J2"
-      footprint="pinrow10_rows1_p2.54mm"
-      pinLabels={headerPins}
-      pcbX={19}
-      pcbY={5}
-      pcbRotation={-90}
+      footprint="pinrow2_rows1_p2.54mm"
+      pcbX={17}
+      pcbY={-11}
+      pinLabels={{ pin1: "VDD", pin2: "GND" }}
     />
     <capacitor
       name="C1"
       footprint="0603"
       capacitance="100nF"
-      pcbX={4}
-      pcbY={8}
+      pcbX={-22}
+      pcbY={-9}
     />
 
-    {bits.map((bit) => (
-      <trace
-        key={bit}
-        name={inputTraces[bit]}
-        from={"J1.D" + bit}
-        to={"U1.A" + (bit + 1)}
-      />
+    {displaySignals.map(([name]) => (
+      <trace key={name} name={name} from={"U1." + name} to={"J1." + name} />
     ))}
-    {bits.map((bit) => (
-      <trace
-        key={bit}
-        name={"OUT_D" + bit}
-        from={"U1.B" + (bit + 1)}
-        to={"J2.D" + bit}
-      />
+    {unusedColorPins.map((pin) => (
+      <trace key={pin} from={"J1.pin" + pin} to="net.GND" />
     ))}
-    <trace from="J1.VCC" to="net.VCC" />
-    <trace from="J1.GND" to="net.GND" />
-    <trace from="J2.VCC" to="net.VCC" />
+    <trace from="J1.GND1" to="net.GND" />
+    <trace from="J1.GND2" to="net.GND" />
+    <trace from="J1.GND3" to="net.GND" />
+    <trace from="J1.VDD" to="net.VDD" />
+    <trace from="J1.DISP" to="net.VDD" />
+    <trace from="J2.VDD" to="net.VDD" />
     <trace from="J2.GND" to="net.GND" />
-    <trace from="U1.VCC" to="net.VCC" />
-    <trace from="U1.GND" to="net.GND" />
-    <trace from="U1.DIR" to="net.VCC" />
-    <trace from="U1.OE_N" to="net.GND" />
-    <trace from="C1.pin1" to="net.VCC" />
+    <trace from="U1.thermalpad" to="net.GND" />
+    <trace from="C1.pin1" to="net.VDD" />
     <trace from="C1.pin2" to="net.GND" />
 
-    <autoroutingphase name="Input bus" phaseIndex={0} autorouter="bus_lanes" />
-    <bus name="PARALLEL_IN" connections={inputTraces} routingPhaseIndex={0} />
+    <autoroutingphase name="Pixel data" phaseIndex={0} autorouter="bus_lanes" />
+    <bus
+      name="RGB565"
+      connections={pixels.map(([name]) => name)}
+      routingPhaseIndex={0}
+    />
   </board>
 )
 `} />
 
-The input bundle runs from `J1` to the A pins on the left side of `U1`. The board
-autorouter keeps those eight traces fixed while routing the B side and the
-supply nets. To inspect both passes, save the preview as
-`parallel-buffer.circuit.tsx` and run
-`tsci build parallel-buffer.circuit.tsx --autorouter-debug`.
+The color traces travel together on the bottom copper between two rows of
+vias. The board autorouter keeps those traces fixed while it routes `PCLK`,
+`HSYNC`, `VSYNC`, `DE`, and the supply nets.
+
+To inspect both passes, save the preview as `rgb565-display.circuit.tsx` and
+run `tsci build rgb565-display.circuit.tsx --autorouter-debug`.
 
 Use the [bus reference](../../elements/bus.mdx) for trace width and length skew
-constraints. For interfaces with several timing groups, see how the
-[DDR guide](../routing-ddr.mdx#model-timing-groups-as-buses) assigns separate buses
-and differential pairs.
+constraints. The [DDR guide](../routing-ddr.mdx#model-timing-groups-as-buses)
+shows how to assign several timing groups to separate buses and differential
+pairs.
