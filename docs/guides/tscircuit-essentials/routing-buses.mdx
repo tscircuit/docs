@@ -6,24 +6,19 @@ description: Route an RGB565 display bus first and let the board autorouter fini
 import useBaseUrl from "@docusaurus/useBaseUrl"
 import CircuitPreview from "@site/src/components/CircuitPreview"
 
-Use `bus_lanes` when a group of PCB connections should route together. Give the
-group its own phase and let the board autorouter route the other connections
-around the completed bus.
+Assign a `<bus />` to a `bus_lanes` phase. The board autorouter routes the
+remaining connections around the bus traces.
 
 ## Route an RGB565 display interface
 
-This display-interface excerpt connects an ESP32-S3 to the 40-pin ribbon
-connector of a Newhaven NHD-4.3-480272EF-ATXL panel. It shows 16 color bits,
-four timing signals, and a 3.3 V supply for the panel logic from `J2`. A
-complete design also needs ESP32-S3 support circuitry and a panel backlight
-driver. [ESP32-S3 pinout](https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf) · [Panel pinout](https://newhavendisplay.com/content/specs/NHD-4.3-480272EF-ATXL.pdf)
+This example shows the display interface from an ESP32-S3 to a Newhaven
+NHD-4.3-480272EF-ATXL panel through a 40-pin connector. `J2` is the 3.3 V
+supply input for the panel logic. A complete design also needs ESP32-S3
+support circuitry and a backlight driver. [ESP32-S3 pinout](https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf) · [Panel pinout](https://newhavendisplay.com/content/specs/NHD-4.3-480272EF-ATXL.pdf)
 
-1. List the 16 named color traces in the bus's `connections`.
-2. Set the bus's `routingPhaseIndex` to the `phaseIndex` of the phase that uses
-   `autorouter="bus_lanes"`.
-3. Leave timing and supply connections out of the bus. The board autorouter
-   picks them up in the remaining pass. Use [`routeRemaining`](../../elements/board.mdx)
-   to run that pass when more than 50 connections remain.
+1. Name the 16 color traces and list those names in `connections` on `<bus />`.
+2. Set `autorouter="bus_lanes"` on `<autoroutingphase />`. Match the bus's
+   `routingPhaseIndex` to the phase's `phaseIndex`.
 
 <CircuitPreview
   defaultView="pcb"
@@ -139,12 +134,14 @@ export default () => (
 `}
 />
 
-The color traces travel together on the bottom copper between two rows of
-vias. The board autorouter keeps those traces fixed while it routes `PCLK`,
-`HSYNC`, `VSYNC`, `DE`, and the supply nets.
+The two rows of vias mark where the color traces enter and leave the bottom
+layer. The board autorouter keeps the bus traces fixed while it routes `PCLK`,
+`HSYNC`, `VSYNC`, `DE`, and the supply nets. To run this pass with more than 50
+remaining connections, set [`routeRemaining`](../../elements/board.mdx) to `true`.
 
-To inspect both passes, save the preview as `rgb565-display.circuit.tsx` and
-run `tsci build rgb565-display.circuit.tsx --autorouter-debug`.
+To inspect both routing passes, copy the example from the **Code** tab into
+`rgb565-display.circuit.tsx` and run
+`tsci build rgb565-display.circuit.tsx --autorouter-debug`.
 
 Use the [bus reference](../../elements/bus.mdx) for trace width and length skew
 constraints. The [DDR guide](../routing-ddr.mdx#model-timing-groups-as-buses)

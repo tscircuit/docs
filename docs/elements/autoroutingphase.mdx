@@ -380,9 +380,8 @@ Use `connections` to target more than one previously routed connection:
 ## Route bus lanes without layer changes
 
 Use `autorouter="bus_lanes"` on `<autoroutingphase />` to route selected bus
-connections together. This example uses a fixed layer and selects each
-connection by one of its endpoint ports. Use `<trace />` or component connections
-to declare connectivity.
+connections together. This example selects each connection by one of its
+endpoint ports. Declare connectivity with `<trace />` or component connections.
 
 <CircuitPreview defaultView="pcb" code={`
 const footprint = "bga36_grid6x6_p1mm_w6mm_h6mm_pad0.5mm_circularpads"
@@ -418,10 +417,8 @@ export default () => (
 Six pads spread across multiple rows and interior columns on each 36-pin BGA
 form the bus; the other 30 pads on each chip remain unconnected. Routes weave
 between unused pads and add meanders to match lengths within 0.05 mm. All stay
-on the top layer because their pads can route directly. With the integrated
-bus-lanes pipeline, unrouted component pads receive local dogbones when needed
-to reach a permitted signal layer.
-The `<bus />` props supply the width and length-skew tolerance. The object form
+on the top layer because their pads can route directly. The `<bus />` props
+supply the width and length-skew tolerance. The object form
 `autorouter={{ preset: "bus_lanes" }}` is also supported.
 
 For controller-to-RAM routing, either start at the package pads or supply two
