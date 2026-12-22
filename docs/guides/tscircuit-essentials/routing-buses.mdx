@@ -3,36 +3,115 @@ title: Route buses with Bus Lanes
 description: Route a declared bus first and let the board autorouter finish the remaining connections.
 ---
 
-import useBaseUrl from "@docusaurus/useBaseUrl"
 import CircuitPreview from "@site/src/components/CircuitPreview"
-import busLanesFiles from "@site/src/data/bus-lanes/files.json"
 
 Use `bus_lanes` when a group of PCB connections should route together. Give the
 group its own phase and let the board autorouter route the other connections
 around the completed bus.
 
-## Route a 17-lane connector bundle
+## Route an eight-bit buffer
 
-This synthetic routing example uses the HDMI connector footprint and lane
-assignments from [SRJ13 example 26](https://github.com/tscircuit/core/blob/main/benchmarking/srj13/example-26.circuit.tsx).
-The bundle connects `J1` to `U1`. Three separate signals connect `J2` to `U1`.
+This 3.3 V breakout uses an [SN74LVC245A](https://www.ti.com/product/SN74LVC245A)
+to buffer `D0`–`D7` from input header `J1` to output header `J2`. Tying `DIR`
+high and `OE_N` low enables A-to-B operation. Both headers carry `VCC` and
+`GND`, and `C1` decouples the buffer supply.
 
-1. Give each bus trace a name and list those names in the bus's `connections`.
+1. Give each input trace a name and list those names in the bus's `connections`.
 2. Set `routingPhaseIndex` on the bus to match the Bus Lanes phase's `phaseIndex`.
-3. Enable `routeRemaining` on the board to route unassigned connections after
-   the bus phase.
+3. Enable `routeRemaining` so the board autorouter can finish the output traces
+   and connect power and ground.
 
-<CircuitPreview
-  defaultView="pcb"
-  fsMap={busLanesFiles}
-  mainComponentPath="routing-buses.circuit.tsx"
-  pcbImageUrl={useBaseUrl("/img/bus-lanes-hdmi.svg")}
-/>
+<CircuitPreview defaultView="pcb" code={`
+const bits = Array.from({ length: 8 }, (_, bit) => bit)
+const inputTraces = bits.map((bit) => "IN_D" + bit)
+const headerPins = {
+  pin1: "VCC",
+  pin10: "GND",
+  ...Object.fromEntries(bits.map((bit) => ["pin" + (bit + 2), "D" + bit])),
+}
 
-The 17 lanes travel together across the bottom layer between two rows of vias.
-The board autorouter keeps that copper in place while it connects `AUX0`,
-`AUX1`, and `AUX2`. To inspect both passes, save the two preview files in the
-same directory and run `tsci build routing-buses.circuit.tsx --autorouter-debug`.
+export default () => (
+  <board width={46} height={38} routeRemaining>
+    <connector
+      name="J1"
+      footprint="pinrow10_rows1_p2.54mm"
+      pinLabels={headerPins}
+      pcbX={-19}
+      pcbY={-4}
+      pcbRotation={-90}
+    />
+    <chip
+      name="U1"
+      manufacturerPartNumber="SN74LVC245APWR"
+      footprint="tssop20_w4.4mm_p0.65mm"
+      pcbY={2}
+      pinLabels={{
+        pin1: "DIR",
+        pin10: "GND",
+        pin19: "OE_N",
+        pin20: "VCC",
+        ...Object.fromEntries(
+          bits.map((bit) => ["pin" + (bit + 2), "A" + (bit + 1)]),
+        ),
+        ...Object.fromEntries(
+          bits.map((bit) => ["pin" + (18 - bit), "B" + (bit + 1)]),
+        ),
+      }}
+    />
+    <connector
+      name="J2"
+      footprint="pinrow10_rows1_p2.54mm"
+      pinLabels={headerPins}
+      pcbX={19}
+      pcbY={5}
+      pcbRotation={-90}
+    />
+    <capacitor
+      name="C1"
+      footprint="0603"
+      capacitance="100nF"
+      pcbX={4}
+      pcbY={8}
+    />
+
+    {bits.map((bit) => (
+      <trace
+        key={bit}
+        name={inputTraces[bit]}
+        from={"J1.D" + bit}
+        to={"U1.A" + (bit + 1)}
+      />
+    ))}
+    {bits.map((bit) => (
+      <trace
+        key={bit}
+        name={"OUT_D" + bit}
+        from={"U1.B" + (bit + 1)}
+        to={"J2.D" + bit}
+      />
+    ))}
+    <trace from="J1.VCC" to="net.VCC" />
+    <trace from="J1.GND" to="net.GND" />
+    <trace from="J2.VCC" to="net.VCC" />
+    <trace from="J2.GND" to="net.GND" />
+    <trace from="U1.VCC" to="net.VCC" />
+    <trace from="U1.GND" to="net.GND" />
+    <trace from="U1.DIR" to="net.VCC" />
+    <trace from="U1.OE_N" to="net.GND" />
+    <trace from="C1.pin1" to="net.VCC" />
+    <trace from="C1.pin2" to="net.GND" />
+
+    <autoroutingphase name="Input bus" phaseIndex={0} autorouter="bus_lanes" />
+    <bus name="PARALLEL_IN" connections={inputTraces} routingPhaseIndex={0} />
+  </board>
+)
+`} />
+
+The input bundle runs from `J1` to the A pins on the left side of `U1`. The board
+autorouter keeps those eight traces fixed while routing the B side and the
+supply nets. To inspect both passes, save the preview as
+`parallel-buffer.circuit.tsx` and run
+`tsci build parallel-buffer.circuit.tsx --autorouter-debug`.
 
 Use the [bus reference](../../elements/bus.mdx) for trace width and length skew
 constraints. For interfaces with several timing groups, see how the
