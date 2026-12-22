@@ -26,6 +26,8 @@ import { encodeCircuitJson } from "./encode-circuit-json"
 import type { ExplosionPose } from "./create-3d-asset-urls"
 import { PreviewCodeSourceContext } from "./preview-code-source-context"
 import { createCircuitPreviewEditorUrl } from "./create-editor-url"
+import { createRenderedAssetRequest } from "./create-rendered-asset-request"
+import { useRenderedAsset } from "./use-rendered-asset"
 
 type CircuitPreviewView =
   | "code"
@@ -336,18 +338,13 @@ export default function CircuitPreview({
     )}`
   }
 
-  const pcbUrl = useMemo(() => {
-    if (pcbImageUrl) return pcbImageUrl
-    const basePcbUrl = configurePreviewUrl(createSvgUrl(fsMapOrCode, "pcb"))
-    const flags: string[] = []
-
-    if (showCourtyards) flags.push("show_courtyards=true")
-    if (showSolderMask) flags.push("show_solder_mask=true")
-    if (showDebugObjects) flags.push("show_debug_objects=true")
-    if (flags.length === 0) return basePcbUrl
-
-    const separator = basePcbUrl.includes("?") ? "&" : "?"
-    return `${basePcbUrl}${separator}${flags.join("&")}`
+  const pcbRequest = useMemo(() => {
+    if (pcbImageUrl) return { url: pcbImageUrl }
+    const url = new URL(configurePreviewUrl(createSvgUrl(fsMapOrCode, "pcb")))
+    if (showCourtyards) url.searchParams.set("show_courtyards", "true")
+    if (showSolderMask) url.searchParams.set("show_solder_mask", "true")
+    if (showDebugObjects) url.searchParams.set("show_debug_objects", "true")
+    return createRenderedAssetRequest(url)
   }, [
     fsMapOrCode,
     mainComponentPath,
@@ -357,6 +354,16 @@ export default function CircuitPreview({
     circuitJson,
     pcbImageUrl,
   ])
+  const showPcb =
+    leftView || rightView
+      ? leftView === "pcb" || rightView === "pcb"
+      : view === "pcb"
+  const pcbAsset = useRenderedAsset(
+    pcbRequest.url,
+    pcbRequest.body,
+    showPcb,
+    "image/svg+xml",
+  )
   const systemTabEnabled =
     showSystemTab ??
     Boolean(
@@ -573,6 +580,24 @@ export default function CircuitPreview({
     )
   }
 
+  const renderPcbPreview = () => {
+    if (!pcbAsset.src) {
+      return (
+        <div role="status" className={tw("p-8 text-center text-white")}>
+          {pcbAsset.error
+            ? "Could not load the PCB preview."
+            : "Loading PCB preview…"}
+        </div>
+      )
+    }
+    return renderPreviewImage({
+      src: pcbAsset.src,
+      alt: "PCB Circuit Preview",
+      imageClassName:
+        "w-full m-0 object-contain bg-black flex items-center justify-center",
+    })
+  }
+
   const previewHeaderElm = (showViewTabs: boolean) => (
     <div className={tw("flex items-center justify-between gap-2 px-2")}>
       <div className={tw("flex min-w-0 items-center gap-2 mt-2 mb-2")}>
@@ -699,13 +724,11 @@ export default function CircuitPreview({
       const src =
         v === "system"
           ? systemUrl
-          : v === "pcb"
-            ? pcbUrl
-            : v === "schematic"
-              ? schUrl
-              : v === "pinout"
-                ? pinoutUrl
-                : threeDUrl
+          : v === "schematic"
+            ? schUrl
+            : v === "pinout"
+              ? pinoutUrl
+              : threeDUrl
 
       return (
         <div
@@ -729,6 +752,8 @@ export default function CircuitPreview({
                 sourceUrl={drawingSourceUrl}
                 pages={drawingPages}
               />
+            ) : v === "pcb" ? (
+              renderPcbPreview()
             ) : v === "3d" ? (
               threeDPreview
             ) : v === "schematic" && pageSchematicSheets ? (
@@ -745,13 +770,11 @@ export default function CircuitPreview({
                     ? `Schematic simulation preview: ${selectedSimulationExperimentName}`
                     : `${v.toUpperCase()} Circuit Preview`,
                 imageClassName: `w-full m-0 object-contain ${v === "system" ? "block max-h-[800px]" : ""} ${
-                  v === "pcb"
-                    ? "bg-black flex items-center justify-center"
-                    : v === "schematic"
-                      ? "bg-[#F5F1ED]"
-                      : v === "pinout"
-                        ? "bg-white"
-                        : "bg-white"
+                  v === "schematic"
+                    ? "bg-[#F5F1ED]"
+                    : v === "pinout"
+                      ? "bg-white"
+                      : "bg-white"
                 }`,
               })
             )}
@@ -778,7 +801,7 @@ export default function CircuitPreview({
     (view === "code" ||
       shouldSplitCode ||
       (verticalStack && hideCodeTab) ||
-      (!_showTabs && windowSize === "mobile")) &&
+      (!_showTabs && windowSize === "mobile" && !hideCodeTab)) &&
     renderCodePane("border-r")
 
   const imageViewHasHeader =
@@ -815,13 +838,7 @@ export default function CircuitPreview({
             imageClassName:
               "block w-full max-h-[800px] m-0 object-contain bg-white",
           })}
-        {renderPreviewImage({
-          src: pcbUrl,
-          alt: "PCB Circuit Preview",
-          hidden: view !== "pcb",
-          imageClassName:
-            "w-full m-0 object-contain bg-black flex items-center justify-center",
-        })}
+        {view === "pcb" && renderPcbPreview()}
         {pageSchematicSheets ? (
           <div
             className={tw(

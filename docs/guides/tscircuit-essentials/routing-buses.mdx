@@ -1,0 +1,33 @@
+---
+title: Route buses with Bus Lanes
+description: Route a bus first, then let the board autorouter complete the remaining connections around it.
+---
+
+import CircuitPreview from "@site/src/components/CircuitPreview"
+import busPreview from "@site/src/data/pcb-previews/connector-bus.json"
+import boardPreview from "@site/src/data/pcb-previews/connector-board.json"
+import { connectorBusFiles, connectorBoardFiles } from "@site/src/data/pcb-previews/connector-examples"
+
+List the six trace names from `bus.tsx` in the bus's `connections`. Match the bus's `routingPhaseIndex` to the `phaseIndex` of the `bus_lanes` phase. Set `routeRemaining={false}` to run just that phase. The first viewer shows the bus and its two endpoints, `U1` and `J1`.
+
+<CircuitPreview
+  fsMap={connectorBusFiles}
+  entrypoint="board.tsx"
+  circuitJson={busPreview}
+  defaultView="pcb"
+  hideSchematicTab
+  hide3DTab
+/>
+
+Set `routeRemaining={true}` to run the remaining pass. Pipeline9 routes the other 75 requests, including power and ground, around the fixed bus traces.
+
+<CircuitPreview
+  fsMap={connectorBoardFiles}
+  entrypoint="board.tsx"
+  circuitJson={boardPreview}
+  defaultView="pcb"
+  hideSchematicTab
+  hide3DTab
+/>
+
+[Board source](https://github.com/tscircuit/core/blob/2b409b8d432c9a2a67634450eeb4f6717d7b8f13/benchmarking/srj13/example-46.circuit.tsx) · [Verified routing run and solver versions](https://github.com/tscircuit/core/pull/6328)

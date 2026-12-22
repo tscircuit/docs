@@ -380,9 +380,8 @@ Use `connections` to target more than one previously routed connection:
 ## Route bus lanes without layer changes
 
 Use `autorouter="bus_lanes"` on `<autoroutingphase />` to route selected bus
-connections on a fixed layer. Select connections by a port at either endpoint;
-`connections` chooses existing connections and does not create electrical traces.
-Use `<trace />` or component connections to declare connectivity.
+connections together. This example selects each connection by one of its
+endpoint ports. Declare connectivity with `<trace />` or component connections.
 
 <CircuitPreview defaultView="pcb" code={`
 const footprint = "bga36_grid6x6_p1mm_w6mm_h6mm_pad0.5mm_circularpads"
@@ -418,10 +417,8 @@ export default () => (
 Six pads spread across multiple rows and interior columns on each 36-pin BGA
 form the bus; the other 30 pads on each chip remain unconnected. Routes weave
 between unused pads and add meanders to match lengths within 0.05 mm. All stay
-on the top layer because their pads can route directly. With the integrated
-bus-lanes pipeline, unrouted component pads receive local dogbones when needed
-to reach a permitted signal layer. The interconnect itself never adds vias.
-The `<bus />` props supply the width and length-skew tolerance. The object form
+on the top layer because their pads can route directly. The `<bus />` props
+supply the width and length-skew tolerance. The object form
 `autorouter={{ preset: "bus_lanes" }}` is also supported.
 
 For controller-to-RAM routing, either start at the package pads or supply two
@@ -443,9 +440,10 @@ with `<differentialpair />`, using `maxLengthSkew` and `pcbTraceGap` for pair
 constraints. Check final connectivity, clearances, and end-to-end skew; a
 successful solve is not complete DDR timing verification.
 
-See [AM3352-to-DDR3 routing](../guides/routing-ddr.mdx#am3352-bus-lanes)
-for the complete TSX, routed layer previews, power escapes, and required core
-integration. Hosted evaluators may not yet include these integrated features.
+To route a bus first and let the board autorouter finish the remaining
+connections, follow [Route buses with Bus Lanes](../guides/tscircuit-essentials/routing-buses.mdx).
+For a controller-to-memory example with power escapes, see
+[AM3352-to-DDR3 routing](../guides/routing-ddr.mdx#am3352-bus-lanes).
 
 ## Generate Test Points
 
