@@ -64,23 +64,11 @@ If TypeScript needs a declaration for SVG text imports, add
 
 ## Export SVG pages
 
-Install `tscircuit` and `circuit-to-svg`. Use a version of `tscircuit` that
-includes `@tscircuit/core` 0.0.2550 or later and `@tscircuit/props` 0.0.755
-or later. Datasheet rendering requires `circuit-to-svg` 0.0.481 or later.
-
-<details>
-<summary>Using a release of tscircuit that does not export datasheet yet?</summary>
-
-In a new Bun project, install the packages together.
+Install the packages used by the export script.
 
 ```sh
-bun add tscircuit @tscircuit/core@0.0.2550 @tscircuit/props@0.0.755 circuit-to-svg@0.0.481
+bun add tscircuit circuit-to-svg
 ```
-
-In both the example and the export script, change `from "tscircuit"` to
-`from "@tscircuit/core"`. This lets both files use the same version of Core.
-
-</details>
 
 Save this file beside the full example and run `bun export.tsx`. To try the
 short example above, change the import to `./gain.circuit`.
@@ -106,6 +94,7 @@ for (const [index, svg] of pages.entries()) {
 `pageHref` lets links between pages use the same filenames as the saved SVGs.
 For a single page, call `await circuit.getSvg({ view: "datasheet", pageIndex: 0 })`.
 The index starts at zero and counts physical pages, including overflow pages.
+To render a page over HTTP, use the [Image Generation API](../web-apis/image-generation-api.mdx#datasheet-pages).
 
 When a circuit contains several documents, pass `datasheetDocumentId` to either
 renderer. Use the `datasheet_document_id` from the desired `datasheet_document`
