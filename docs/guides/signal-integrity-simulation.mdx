@@ -143,3 +143,13 @@ An [eye diagram](../elements/simulation-eyediagram.mdx) overlays successive two-
 Move the sample to 16 ns and both layouts match TX on all 126 bits. That 1 ns difference shows why the shorter trace gives more timing margin in this simulation.
 
 The CLI marks these results as `candidate-unqualified`. Check overshoot and undershoot against the [device ratings](https://www.ti.com/product/SN74LVC1G04) before using a layout in hardware.
+
+## Run independent experiments in parallel
+
+To compare two stimuli on the same layout, copy the `<simulation.pcbtransientchannelsimulation>` block in `index.circuit.tsx`, give the copy a distinct `name`, and set the stimulus you want to compare. Then run both experiments with a limit of two workers.
+
+```bash
+tsci simulate index.circuit.tsx --workers 2 --output parallel-run
+```
+
+Each experiment gets its own `capture.json` under `parallel-run/channelSimulations/`. One worker handles each experiment, including any coupled signals. The two layout commands above each run a single experiment, so they only need one worker apiece.
