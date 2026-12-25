@@ -146,7 +146,7 @@ The CLI marks these results as `candidate-unqualified`. Check overshoot and unde
 
 ## Run independent experiments in parallel
 
-To compare two stimuli on the same layout, copy the `<simulation.pcbtransientchannelsimulation>` block in `index.circuit.tsx`, give the copy a distinct `name`, and set the stimulus you want to compare. Then run both experiments with a limit of two workers.
+To compare bit rates on the same layout, copy the `<simulation.pcbtransientchannelsimulation>` block in `index.circuit.tsx`. Name the copy `DATA_REPEAT` and set its `bitRate` to `20Mbps` to compare it with the `40Mbps` experiment. Then run both experiments with a limit of two workers.
 
 ```bash
 tsci simulate index.circuit.tsx --workers 2 --output parallel-run
