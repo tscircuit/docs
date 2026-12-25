@@ -17,16 +17,19 @@ tsci simulate <file> [options]
 ### Options
 - `--disable-parts-engine` – disable the parts engine during circuit evaluation
 - `--output <directory>` – where to save signal integrity results (must not exist yet)
+- `--workers <count>` – cap the number of independent PCB channel experiments that can run concurrently. Use a positive integer. Omit the flag to use the simulation pipeline's default.
 
 ## Signal integrity
 
 Follow the [two-chip example](../guides/signal-integrity-simulation.mdx) to install ngspice and set up the chip models.
 
 ```bash
-tsci simulate board.circuit.tsx --output first-run
+tsci simulate board.circuit.tsx --workers 2 --output first-run
 ```
 
-Each `<simulation.pcbtransientchannelsimulation>` writes a `channelSimulations/<id>/capture.json` file inside the results folder. Without `--output`, the CLI creates a timestamped folder under `.tscircuit/`. Analog experiments reject `--output`.
+With `--workers 2`, up to two experiments in the input file can run at once. Coupled signals in one experiment run together in the same job.
+
+Each `<simulation.pcbtransientchannelsimulation>` writes a `channelSimulations/<id>/capture.json` file inside the results folder. Without `--output`, the CLI creates a timestamped folder under `.tscircuit/`. Analog experiments reject `--output` and `--workers`.
 
 Keep analog experiments and PCB channel simulations in separate input files. If an older design uses `spiceEngine="pcb_spice"`, migrate to `<simulation.pcbtransientchannelsimulation>` and regenerate any saved Circuit JSON.
 
