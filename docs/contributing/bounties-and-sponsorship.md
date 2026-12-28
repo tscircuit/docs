@@ -32,17 +32,22 @@ deliver meaningful improvements over time.
 
 ## How sponsorship amounts are calculated
 
-Sponsorship payouts are based on the last four weeks of star ratings captured by
-the tracker. The algorithm takes the median, minimum, and maximum weekly star
-counts to decide on a base amount—ranging from $15 for occasional stars up to
-$500 for consistently high-impact weeks—with a $5 safety net for anyone whose
-historical high score stays above 3. You can read the current logic directly in
+For contribution months starting in September 2026, the tracker uses the median
+of your weekly sponsorship ratings across the month's four or five reporting
+weeks (Wednesday through Tuesday). Weeks with zero stars count toward the median.
+These ratings summarize each week's contributions and are distinct from the
+stars assigned to individual pull requests.
+
+For example, with weekly ratings of 0, 1, 2, and 3 stars, the middle two ratings
+average to 1.5 stars. Under the standard rates, that gives a monthly sponsorship
+of $102.50. If the median is below one star, the tracker applies fallback
+rules that can yield a smaller amount or no sponsorship.
+
+See the [scoring guide](https://github.com/tscircuit/contribution-tracker/blob/main/docs/sponsorship-calculation-explanation.md)
+for the rates and fallback rules, and
 [`getSponsorshipAmount.ts`](https://github.com/tscircuit/contribution-tracker/blob/main/lib/scoring/getSponsorshipAmount.ts)
-for the exact thresholds.
+for the calculation and individual rate exceptions.
 
-Maintainers receive an additional fixed monthly sponsorship on top of the weekly
-calculation so their support stays stable. Those maintainer bonuses are defined
-alongside the algorithm in the tracker codebase.
-
-To be eligible for Github Sponsorship, you must be in a supported country and
-have Github Sponsors enabled on your Github profile.
+If you receive sponsorship through Open Collective, follow the
+[contributor payout guide](https://github.com/tscircuit/handbook/blob/main/guides/receiving-contributor-sponsorships.md)
+to set up your payout profile.
