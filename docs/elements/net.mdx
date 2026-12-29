@@ -43,8 +43,23 @@ source)
 
 | Property | Description |
 | -------- | ----------- |
-| `isForPower`  | The net is used to deliver power ("V5", "V3_3") |  
-| `isGround` | The net is used as a ground path |
+| `name` | The name of the net, e.g. `"V5"` or `"GND"` |
+| `isPowerNet` | The net is used to deliver power ("V5", "V3_3") |
+| `isGroundNet` | The net is used as a ground path |
+| `nominalVoltage` | The operating voltage of the net, e.g. `"5V"` |
+| `maxChargingCurrent` | The maximum current available for charging capacitors on the net, e.g. `"500mA"` |
+| `nominalTraceWidth` | The nominal width of traces within the net, e.g. `"0.5mm"` |
+| `minTraceClearance` | The minimum edge-to-edge clearance from traces in this net to copper of a different net, e.g. `"0.2mm"` |
+| `connectsTo` | A selector or array of selectors that this net connects to |
+| `routingPhaseIndex` | The routing phase this net is routed in, see [autorouting phases](./autoroutingphase.mdx) |
+| `highlightColor` | A color used to highlight the net in previews |
+
+For example, a 5V power net and a ground net:
+
+```tsx
+<net name="V5" isPowerNet nominalVoltage="5V" />
+<net name="GND" isGroundNet />
+```
 
 ## Implicit Nets
 
