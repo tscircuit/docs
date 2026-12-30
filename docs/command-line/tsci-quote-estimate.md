@@ -34,6 +34,27 @@ tsci quote estimate index.circuit.tsx --quantity 100 --no-assembly
 tsci quote estimate dist/index/circuit.json --quantity 100 --assembled 10
 ```
 
+## Estimate a JLCPCB panel
+
+Use `--panel-designs` to count distinct designs on **one panel**. For
+example, if a panel contains two copies of a sensor board and one controller
+board, it has two designs. To fabricate five such panels and assemble all five,
+run this command with the panel as your project entry point.
+
+```bash
+tsci quote estimate --quantity 5 --assembled 5 --panel-designs 2
+```
+
+The CLI estimates fabrication and assembly panel fees separately. If you
+omit `--panel-designs`, the CLI assumes one design and labels the estimate
+accordingly.
+
+Automatic fabrication panel pricing covers orders of 5 or 10 panels with
+2–10 distinct designs, 2 or 4 layers, 1.6 mm FR4, and leaded or lead-free
+HASL. Both panel dimensions must be between 20 and 100 mm, inclusive.
+If the CLI can't price the panel fee, it shows a **Partial total** that
+excludes that fee.
+
 ## Read the JLCPCB estimate
 
 The summary shows the batch total and per-board cost in USD. **Merchandise
@@ -53,6 +74,7 @@ costs without placing an order. Checkout prices can differ.
 | --- | --- |
 | `--quantity` | Number of PCBs to fabricate. Defaults to `5`. |
 | `--assembled` | Number to assemble, up to `--quantity`. Defaults to `2`, or `1` when ordering a single PCB. |
+| `--panel-designs` | Number of distinct designs on one panel. Count repeated designs once. Defaults to `1`. |
 | `--assembly` / `--no-assembly` | Include assembly (the default) or quote bare PCBs only. |
 | `--pcba` | Choose `economic` or `standard`. The default, `auto`, selects Economic when the order qualifies. |
 | `--finish` | Set the surface finish to `hasl_lead_free` (default), `hasl_leaded`, or `enig`. |
@@ -68,9 +90,12 @@ Use `--json` with a built circuit to save the breakdown for a script or CI job.
 tsci quote estimate dist/index/circuit.json --quantity 100 --assembled 100 --json > quote.json
 ```
 
-For JLCPCB, read `summary.grandTotal.total` for the batch and
-`summary.grandTotal.perBoard` for the unit cost. Check `excludedBomLines`
-before comparing prices across designs.
+For JLCPCB, check `partial` before comparing prices. If it's `true`, check
+`summary.missingPanelFee`, `summary.unconfirmedSpecialOffer`, and
+`excludedBomLines` for missing or provisional costs. Read
+`summary.grandTotal.total` for the batch and `summary.grandTotal.perBoard`
+for the unit cost. When the CLI assumes one design, it sets
+`order.panelDesignsAssumed` to `true`.
 
 ## Estimate CircuitHub prices
 
