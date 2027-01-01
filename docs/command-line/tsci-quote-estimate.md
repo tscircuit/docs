@@ -53,6 +53,7 @@ costs without placing an order. Checkout prices can differ.
 | --- | --- |
 | `--quantity` | Number of PCBs to fabricate. Defaults to `5`. |
 | `--assembled` | Number to assemble, up to `--quantity`. Defaults to `2`, or `1` when ordering a single PCB. |
+| `--panel-designs` | Number of distinct designs per panel. Count repeated designs once. Defaults to `1`. |
 | `--assembly` / `--no-assembly` | Include assembly (the default) or quote bare PCBs only. |
 | `--pcba` | Choose `economic` or `standard`. The default, `auto`, selects Economic when the order qualifies. |
 | `--finish` | Set the surface finish to `hasl_lead_free` (default), `hasl_leaded`, or `enig`. |
