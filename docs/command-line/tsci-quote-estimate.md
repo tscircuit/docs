@@ -34,23 +34,6 @@ tsci quote estimate index.circuit.tsx --quantity 100 --no-assembly
 tsci quote estimate dist/index/circuit.json --quantity 100 --assembled 10
 ```
 
-## Estimate a JLCPCB panel
-
-Count each design once per panel. Two identical sensor boards and one
-controller board count as **two designs**.
-
-This example estimates the cost of five fully assembled panels.
-
-```bash
-tsci quote estimate panel.circuit.tsx --quantity 5 --assembled 5 --panel-designs 2
-```
-
-The CLI estimates the PCB panel fee for 5 or 10 panels with 2–10 designs.
-It covers 2- or 4-layer panels made from 1.6 mm FR4 with leaded or lead-free
-HASL. Both dimensions must be between 20 and 100 mm.
-
-If the fee is unknown, the CLI leaves it out and shows a **Partial total**.
-
 ## Read the JLCPCB estimate
 
 The summary shows the batch total and per-board cost in USD. **Merchandise
@@ -70,7 +53,7 @@ costs without placing an order. Checkout prices can differ.
 | --- | --- |
 | `--quantity` | Number of PCBs to fabricate. Defaults to `5`. |
 | `--assembled` | Number to assemble, up to `--quantity`. Defaults to `2`, or `1` when ordering a single PCB. |
-| `--panel-designs` | Number of distinct designs per panel. Defaults to `1`. |
+| `--panel-designs` | Number of distinct designs per panel. Count repeated designs once. Defaults to `1`. |
 | `--assembly` / `--no-assembly` | Include assembly (the default) or quote bare PCBs only. |
 | `--pcba` | Choose `economic` or `standard`. The default, `auto`, selects Economic when the order qualifies. |
 | `--finish` | Set the surface finish to `hasl_lead_free` (default), `hasl_leaded`, or `enig`. |
@@ -87,8 +70,8 @@ tsci quote estimate dist/index/circuit.json --quantity 100 --assembled 100 --jso
 ```
 
 For JLCPCB, read `summary.grandTotal.total` for the batch and
-`summary.grandTotal.perBoard` for the unit cost. If `partial` is `true`,
-check `warnings` and `excludedBomLines` before comparing totals.
+`summary.grandTotal.perBoard` for the unit cost. Check `excludedBomLines`
+before comparing prices across designs.
 
 ## Estimate CircuitHub prices
 
