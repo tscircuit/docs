@@ -55,8 +55,8 @@ https://svg.tscircuit.com/?svg_type=<type>&code=<compressed-code>
 
 | Parameter | Description | Required |
 |-----------|-------------|----------|
-| `svg_type` | View type: `pcb`, `schematic`, or `3d` | Yes |
-| `code` | Compressed and encoded circuit code | Yes |
+| `svg_type` | View type, for example `pcb`, `schematic`, `3d` or `datasheet` | Yes |
+| `code` | Compressed and encoded circuit code | Supply `code`, `fs_map` or `circuit_json` |
 | `width` | Width of the SVG in pixels | No (default: 800) |
 | `height` | Height of the SVG in pixels | No (default: 600) |
 | `dark_mode` | Enable dark mode rendering | No (default: false) |
@@ -78,6 +78,43 @@ export default () => (
 const compressedCode = getCompressedBase64SnippetString(tscircuitCode);
 const svgUrl = `https://svg.tscircuit.com/?svg_type=pcb&code=${encodeURIComponent(compressedCode)}`;
 ```
+
+### Datasheet pages
+
+Set `svg_type=datasheet` to render a [datasheet](../elements/datasheet-document.mdx).
+This example sends a TSX file and saves the second page with Bun.
+
+```ts
+const code = `
+import { datasheet as ds } from "tscircuit"
+
+export default () => (
+  <ds.document part="GAIN2" title="Amplifier" revision="A" date="2026-12-21">
+    <ds.page><ds.p>Selectable gain amplifier</ds.p></ds.page>
+    <ds.page><ds.p>Drive SEL high to double the gain.</ds.p></ds.page>
+  </ds.document>
+)`
+
+const url = "https://svg.tscircuit.com/?svg_type=datasheet&datasheet_page=2"
+const response = await fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ fs_map: { "index.tsx": code } }),
+})
+if (!response.ok) throw new Error(await response.text())
+await Bun.write("gain2-2.svg", response)
+```
+
+| Query parameter | Effect |
+| --- | --- |
+| `datasheet_page` | Select a printed page, starting at 1. The default is 1. |
+| `datasheet_manifest=true` | List the pages after layout, including any created by overflow. |
+| `datasheet_document_id` | Select a document by its Circuit JSON ID when the input contains several. |
+| `format=png` | Return a PNG of the selected page. |
+
+The `X-Datasheet-Page` and `X-Datasheet-Page-Count` response headers give the
+current page and total. For clickable cross-page references, open an SVG
+with a GET URL using the compressed `code` parameter above.
 
 ## PNG Generation API
 
